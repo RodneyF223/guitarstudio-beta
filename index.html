@@ -1524,6 +1524,7 @@
   .secdrawer .drsep{display:block;height:0;border-top:1.5px dashed var(--line);margin:0 2px}
   .secctl.xopen{align-content:start} /* el ‹ no se estira cuando la fila crece */
   .secrow{transition:min-height .3s cubic-bezier(.2,.8,.2,1)}
+  .secrow.xdrag{transition:none} /* mientras el dedo arrastra, el alto sigue al dedo */
   .secdrawer{position:absolute;top:0;left:100%;z-index:0;width:210px;height:100%;min-height:100%;display:grid;grid-template-columns:minmax(0,1fr);
     gap:5px;align-content:start;padding:8px;background:color-mix(in srgb, var(--wedge) 70%, var(--panel));visibility:hidden;box-sizing:border-box}
   .secrow.xclip{position:relative;overflow:hidden}
@@ -4224,13 +4225,17 @@ function secSlideRow(row,on){
       if(!G.open&&dx<0){G=null;return;}
       G.on=true;
       if(!G.open){XOPEN=null;document.querySelectorAll('#sections .secrow.xo').forEach(r=>{if(r!==G.row)secSlideRow(r,false);});
-        G.row.classList.add('xclip');const dr=G.row.querySelector('.secdrawer');if(dr){const h=dr.scrollHeight;if(h>G.row.offsetHeight)G.row.style.minHeight=h+'px';}}
+        G.row.classList.add('xclip');clearTimeout(G.row._xt);G.row.style.minHeight='';G.row._h0=G.row.offsetHeight;}
+      /* 2026-12-07 (Rodney): la fila crece hacia abajo en la misma proporción en que se desliza a la derecha,
+         y vuelve a su alto si se devuelve a la izquierda sin soltar */
+      {const dr=G.row.querySelector('.secdrawer');G.h0=G.row._h0||G.row.offsetHeight;G.hd=dr?Math.max(G.h0,dr.scrollHeight):G.h0;}
       G.row.classList.add('xdrag');
       try{G.row.setPointerCapture(e.pointerId);}catch(er){}
     }
     G.dx=dx;
     const v=Math.max(0,Math.min(DRAWER_W,(G.open?DRAWER_W:0)+dx));
     G.row.style.setProperty('--xdx',v+'px');
+    if(G.hd>G.h0)G.row.style.minHeight=Math.round(G.h0+(G.hd-G.h0)*v/DRAWER_W)+'px';
   });
   const end=e=>{
     if(!G||e.pointerId!==G.id)return;
@@ -11099,7 +11104,7 @@ function normHeadH(){
    más de una el mismo día) y se copia a version.txt del repositorio (ver CLAUDE.md). En la app instalada (https)
    se compara con la publicada al abrir y al volver a la app: si hay otra, el número avisa y al tocarlo recarga
    (nunca con cambios sin guardar). Como archivo del PC (file://) solo muestra el número */
-const APP_VER='2026.12.07q';
+const APP_VER='2026.12.07r';
 (()=>{
   const el=document.getElementById('appver');if(!el)return;
   const web=location.protocol==='https:';
