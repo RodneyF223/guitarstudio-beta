@@ -1594,7 +1594,7 @@
   body.live .addsec,body.live .proghint,body.live #compactbtn,
   body.live .slots .empty,body.live .sl-dup,body.live .sl-x,body.live .sl-br{display:none}
   /* en directo: las secciones ABIERTAS (con diagramas) muestran ▶ y ▭/▦; las simples, nada */
-  body.live .secrow.compact .secctl{display:none}
+  body.live .secrow.compact .secctl{display:flex} /* 2026-12-07 (Rodney): el ▷ de la sección, siempre visible en el directo (también plegada) */
   body.live .secctl .scbtn{display:none}
   body.live .secctl .scbtn.playsec,body.live .secctl .scbtn[data-viewsec]{display:inline-block}
   /* secciones ocultas en el directo (👁/🙈): se ensayan en estudio, en el directo no ocupan sitio */
@@ -10974,7 +10974,7 @@ function normHeadH(){
    más de una el mismo día) y se copia a version.txt del repositorio (ver CLAUDE.md). En la app instalada (https)
    se compara con la publicada al abrir y al volver a la app: si hay otra, el número avisa y al tocarlo recarga
    (nunca con cambios sin guardar). Como archivo del PC (file://) solo muestra el número */
-const APP_VER='2026.12.07f';
+const APP_VER='2026.12.07g';
 (()=>{
   const el=document.getElementById('appver');if(!el)return;
   const web=location.protocol==='https:';
