@@ -10220,15 +10220,34 @@ document.getElementById('livelyr').addEventListener('click',()=>{
 window.addEventListener('resize',()=>{if(document.body.classList.contains('live')&&llMods().l){llSync();llRender();}});
 document.getElementById('livelyr').addEventListener('scroll',()=>{if(!play.on&&LL.goal==null)LL.y=null;},{passive:true});
 {const _rs=renderSections;renderSections=function(){llSync();const r=_rs.apply(this,arguments);llSync();llRender();slBoom();return r;};}
+/* 2026-12-07 (Rodney): «que la animación se active al VER el acorde en pantalla»: si la sección activa está más abajo y
+   el acorde se añade con el + de la ficha, el boom espera a que bajes y salta cuando la ficha aparece. */
+const BOOMQ=new Map(); /* ficha (objeto) → hora en que se añadió */
+let BOOMIO=null;
+function slBoomEl(si,ei){return document.querySelector('#sections .slot[data-si="'+si+'"][data-ei="'+ei+'"]');}
 function slBoom(){
-  if(!NEWSL.size)return;
-  if(!document.body.classList.contains('live'))S.sections.forEach((sec,si)=>(sec.slots||[]).forEach((sl,ei)=>{
-    if(!NEWSL.has(sl))return;
-    const el=document.querySelector('#sections .slot[data-si="'+si+'"][data-ei="'+ei+'"]');if(!el)return;
-    el.classList.remove('boom');void el.offsetWidth;el.classList.add('boom');
-    setTimeout(()=>el.classList.remove('boom'),800);
+  const now=Date.now();
+  NEWSL.forEach(sl=>BOOMQ.set(sl,now));NEWSL.clear();
+  BOOMQ.forEach((t,sl)=>{if(now-t>10*60*1000)BOOMQ.delete(sl);});
+  if(!BOOMQ.size||document.body.classList.contains('live'))return;
+  if(!BOOMIO&&'IntersectionObserver' in window){
+    const hd=document.querySelector('.proghead'),tp=document.querySelector('.transport');
+    const top=Math.round((hd?hd.getBoundingClientRect().height:0)+70),bot=Math.round(tp?tp.offsetHeight:0);
+    BOOMIO=new IntersectionObserver(ents=>ents.forEach(en=>{
+      if(!en.isIntersecting)return;
+      const el=en.target;BOOMIO.unobserve(el);
+      const sl=el._boomSl;if(!sl||!BOOMQ.has(sl))return;BOOMQ.delete(sl);
+      el.classList.remove('boom');void el.offsetWidth;el.classList.add('boom');
+      setTimeout(()=>el.classList.remove('boom'),800);
+    }),{rootMargin:'-'+top+'px 0px -'+bot+'px 0px',threshold:0.6});
+  }
+  if(BOOMIO)BOOMIO.disconnect();
+  S.sections.forEach((sec,si)=>(sec.slots||[]).forEach((sl,ei)=>{
+    if(!BOOMQ.has(sl))return;
+    const el=slBoomEl(si,ei);if(!el)return;
+    if(!BOOMIO){BOOMQ.delete(sl);el.classList.add('boom');setTimeout(()=>el.classList.remove('boom'),800);return;}
+    el._boomSl=sl;BOOMIO.observe(el);
   }));
-  NEWSL.clear();
 }
 function enterLive(){
   if(play.on)stopPlay();
@@ -11036,7 +11055,7 @@ function normHeadH(){
    más de una el mismo día) y se copia a version.txt del repositorio (ver CLAUDE.md). En la app instalada (https)
    se compara con la publicada al abrir y al volver a la app: si hay otra, el número avisa y al tocarlo recarga
    (nunca con cambios sin guardar). Como archivo del PC (file://) solo muestra el número */
-const APP_VER='2026.12.07l';
+const APP_VER='2026.12.07m';
 (()=>{
   const el=document.getElementById('appver');if(!el)return;
   const web=location.protocol==='https:';
