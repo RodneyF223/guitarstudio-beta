@@ -1521,7 +1521,10 @@
   .secctl.xopen .scmore{background:var(--ink);color:var(--panel);border-color:var(--ink)}
   .secctl.xopen .scmore.lvman::after{display:none}
   .secleft{position:relative}
-  .secdrawer{position:absolute;top:0;left:100%;z-index:0;width:300px;height:100%;min-height:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  .secdrawer .drsep{display:block;height:0;border-top:1.5px dashed var(--line);margin:0 2px}
+  .secctl.xopen{align-content:start} /* el ‹ no se estira cuando la fila crece */
+  .secrow{transition:min-height .3s cubic-bezier(.2,.8,.2,1)}
+  .secdrawer{position:absolute;top:0;left:100%;z-index:0;width:210px;height:100%;min-height:100%;display:grid;grid-template-columns:minmax(0,1fr);
     gap:5px;align-content:start;padding:8px;background:color-mix(in srgb, var(--wedge) 70%, var(--panel));visibility:hidden;box-sizing:border-box}
   .secrow.xclip{position:relative;overflow:hidden}
   .secrow.xclip .secdrawer{visibility:visible}
@@ -1530,7 +1533,7 @@
   .secrow>.secbody,.secrow>.secgut{transition:transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s}
   .secrow.xclip>.secbody,.secrow.xclip>.secgut{position:relative;z-index:1;
     background:linear-gradient(var(--secbg,transparent),var(--secbg,transparent)),var(--panel)}
-  .secrow.xo>.secbody,.secrow.xo>.secgut{transform:translateX(300px)}
+  .secrow.xo>.secbody,.secrow.xo>.secgut{transform:translateX(210px)}
   .secrow.xdrag>.secbody,.secrow.xdrag>.secgut{transform:translateX(var(--xdx,0px));transition:none}
   .secrow.xo>.secbody,.secrow.xdrag>.secbody{box-shadow:-10px 0 14px -8px rgba(0,0,0,.35)}
   .secrow:not(.xo):not(.xdrag)>.secbody{will-change:auto}
@@ -2053,8 +2056,8 @@
     .secctl .scbtn{padding:2px 4px}
     .secgut{flex-basis:26px;width:26px}
     .secgut::after{left:3px}
-    .secdrawer{width:250px}
-    .secrow.xo>.secbody,.secrow.xo>.secgut{transform:translateX(250px)}
+    .secdrawer{width:180px}
+    .secrow.xo>.secbody,.secrow.xo>.secgut{transform:translateX(180px)}
     /* tira de acordes enganchada: 8 fichas en 370 px */
     #palstrip{padding:6px 6px}
     #palstrip .psrow{gap:3px}
@@ -4152,15 +4155,16 @@ function secCtlHTML(sec,si,cpt,showNote){
       ICO(xo?'chevron-left':'ellipsis')+TR('<span class="sclab">cerrar</span></button>','<span class="sclab">close</span></button>')+
     '</div>'+
     '<div class="secdrawer" data-drw="'+si+'">'+
+    /* 2026-12-07 (Rodney): una sola columna, por orden de uso, sin un segundo «cerrar» (el ‹ de la izquierda) y
+       «eliminar» al final, separado. Si la fila es más baja que el cajón, crece poco a poco (ver secSlideRow). */
     B('data-colorsec="'+si+'"','scx','palette',TR('color','colour'),TR('Color de fondo de la sección — para localizar el solo, el estribillo… de un vistazo','Section background colour — to spot the solo, the chorus… at a glance'))+
-    B('data-lhsec="'+si+'"','scx'+(sec.lh?' lhon':''),sec.lh?'eye-off':'eye',sec.lh?TR('oculta en directo','hidden in live'):TR('ocultar en directo','hide in live'),sec.lh?TR('Oculta en el modo directo — clic para volver a mostrarla','Hidden in live mode — click to show it again'):TR('Ocultar esta sección en el modo directo (se sigue viendo aquí para ensayar, y suena igual al reproducir)','Hide this section in live mode (it stays visible here for rehearsing, and plays the same)'))+
     B('data-rensec="'+si+'"','scx','pencil',TR('renombrar','rename'),TR('Renombrar sección (también: doble clic en el nombre)','Rename section (also: double-click the name)'))+
     B('data-dupsec="'+si+'"','scx','copy',TR('duplicar','duplicate'),TR('Duplicar sección','Duplicate section'))+
-    (si<S.sections.length-1?B('data-mergesec="'+si+'"','scx','corner-right-down',TR('fusionar ↓','merge ↓'),TR('Fusionar con la sección siguiente','Merge with the next section')):'')+
     (showNote?'':B('data-addnote="'+si+'"','scx','sticky-note',TR('nota','note'),TR('Añadir nota para el directo','Add a note for live mode')))+
     lvBtnHTML(si)+
-    (S.sections.length>1?B('data-delsec="'+si+'"','scx del','x',TR('eliminar','delete'),TR('Eliminar sección (Ctrl+Z deshace)','Delete section (Ctrl+Z undoes)')):'')+
-    '<button class="scbtn scclose" data-moresec="'+si+'" title="'+esc(TR('Cerrar los botones (o desliza la sección a la izquierda)','Close the buttons (or swipe the section to the left)'))+'">'+ICO('chevron-left')+TR('<span class="sclab">cerrar</span></button>','<span class="sclab">close</span></button>')+
+    B('data-lhsec="'+si+'"','scx'+(sec.lh?' lhon':''),sec.lh?'eye-off':'eye',sec.lh?TR('oculta en directo','hidden in live'):TR('ocultar en directo','hide in live'),sec.lh?TR('Oculta en el modo directo — clic para volver a mostrarla','Hidden in live mode — click to show it again'):TR('Ocultar esta sección en el modo directo (se sigue viendo aquí para ensayar, y suena igual al reproducir)','Hide this section in live mode (it stays visible here for rehearsing, and plays the same)'))+
+    (si<S.sections.length-1?B('data-mergesec="'+si+'"','scx','corner-right-down',TR('unir con la siguiente','merge with the next'),TR('Unir esta sección con la siguiente (sus acordes pasan a esta)','Merge this section with the next one (its chords move into this one)')):'')+
+    (S.sections.length>1?'<i class="drsep" aria-hidden="true"></i>'+B('data-delsec="'+si+'"','scx del','x',TR('eliminar','delete'),TR('Eliminar sección (Ctrl+Z deshace)','Delete section (Ctrl+Z undoes)')):'')+
     '</div>';
 }
 function secCtlOpen(si,force){ /* abre (o cierra si ya está abierta) sin redibujar; force = true/false lo fija */
@@ -4179,19 +4183,26 @@ function secCtlOpen(si,force){ /* abre (o cierra si ya está abierta) sin redibu
 /* ── la sección se desliza a la derecha y deja ver sus botones «detrás» (2026-11-26) ──────────────────────────
    Con ⋯ o deslizando el dedo a la derecha sobre la sección. El contenido no se recoloca: solo se aparta (transform),
    y la fila crece si el cajón es más alto que ella. Deslizar a la izquierda (o ‹ cerrar, Esc, tocar fuera) la cierra. */
-const DRAWER_W_=300;
+const DRAWER_W_=210;
 const DRAWER_W_M=window.matchMedia('(max-width:540px)'); /* móvil: el cajón mide 250 px (ver CSS #gs-movil) */
-Object.defineProperty(window,'DRAWER_W',{get:()=>DRAWER_W_M.matches?250:DRAWER_W_});
+Object.defineProperty(window,'DRAWER_W',{get:()=>DRAWER_W_M.matches?180:DRAWER_W_});
 function secSlideRow(row,on){
   if(!row)return;
   const dr=row.querySelector('.secdrawer');
   if(on){
     row.classList.add('xclip');
-    if(dr){row.style.minHeight='';const h=dr.scrollHeight;if(h>row.offsetHeight)row.style.minHeight=h+'px';}
+    clearTimeout(row._xt);
+    if(dr){
+      const cur=row.offsetHeight;
+      if(!row.style.minHeight)row._h0=cur; /* alto natural, para volver a él poco a poco */
+      const h=dr.scrollHeight;
+      if(h>cur){row.style.minHeight=cur+'px';void row.offsetHeight;row.style.minHeight=h+'px';} /* crece poco a poco (transición) */
+    }
     row.style.removeProperty('--xdx');row.classList.add('xo');
   }else if(row.classList.contains('xo')||row.classList.contains('xdrag')){
     row.classList.remove('xo','xdrag');row.style.removeProperty('--xdx');
-    clearTimeout(row._xt);row._xt=setTimeout(()=>{if(!row.classList.contains('xo')){row.classList.remove('xclip');row.style.minHeight='';}},320);
+    if(row.style.minHeight&&row._h0){row.style.minHeight=row._h0+'px';} /* encoge poco a poco hasta su alto */
+    clearTimeout(row._xt);row._xt=setTimeout(()=>{if(!row.classList.contains('xo')){row.classList.remove('xclip');row.style.minHeight='';}},340);
   }
 }
 (function(){
@@ -11088,7 +11099,7 @@ function normHeadH(){
    más de una el mismo día) y se copia a version.txt del repositorio (ver CLAUDE.md). En la app instalada (https)
    se compara con la publicada al abrir y al volver a la app: si hay otra, el número avisa y al tocarlo recarga
    (nunca con cambios sin guardar). Como archivo del PC (file://) solo muestra el número */
-const APP_VER='2026.12.07p';
+const APP_VER='2026.12.07q';
 (()=>{
   const el=document.getElementById('appver');if(!el)return;
   const web=location.protocol==='https:';
