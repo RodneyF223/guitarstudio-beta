@@ -1289,6 +1289,10 @@
      el avance) la pastilla cuenta la vuelta («2/4») y el tramo se rellena hasta el final de la vuelta en curso.
      Los bloques de varias secciones no cambian: salen vuelta a vuelta, cada sección con su nombre. */
   .lss.rpass{position:relative}
+  #livestrip .lss{position:relative}
+  .lss .lsflash{position:absolute;top:0;bottom:0;pointer-events:none;background:var(--play);mix-blend-mode:normal;
+    box-shadow:inset 0 0 0 3px var(--ink);animation:lsflash .6s ease-out forwards}
+  @keyframes lsflash{0%{opacity:.85}60%{opacity:.6}100%{opacity:0}}
   .lss .lsn{overflow:hidden}
   .lss .lsp{display:inline-flex;align-items:center;margin-left:6px;padding:0 5px;height:1.15em;border-radius:2px;vertical-align:.08em;
     background:var(--accent);color:var(--on);font-family:var(--font-n);font-weight:700;font-size:.72em;line-height:1;letter-spacing:0}
@@ -6279,10 +6283,14 @@ document.getElementById('livestrip').addEventListener('click',e=>{
   const el=e.target.closest('.lss');if(!el)return;
   const sg0=LSTRIP[+el.dataset.i];if(!sg0)return;
   /* 2026-12-07 (Rodney): en un tramo ×N, tocar la parte de la 2ª vuelta lleva a la 2ª vuelta, no al principio */
-  const sg=Object.assign({},sg0),n=+el.dataset.n||1;
-  if(n>1){const r=el.getBoundingClientRect(),k=Math.max(0,Math.min(n-1,Math.floor((e.clientX-r.left)/Math.max(1,r.width)*n)));
+  const sg=Object.assign({},sg0),n=+el.dataset.n||1;let k=0;
+  if(n>1){const r=el.getBoundingClientRect();k=Math.max(0,Math.min(n-1,Math.floor((e.clientX-r.left)/Math.max(1,r.width)*n)));
     if(k>0){const ev=buildTimeline(null).evs.find(x=>x.si===sg0.si&&x.start>=sg0.start-1e-6&&x.start<sg0.end-1e-6&&(x.rp||0)===k);
       if(ev){sg.start=ev.start;sg.p=lyEvPass(ev);}}}
+  /* 2026-12-07 (Rodney): que se vea qué se ha tocado: la parte elegida se ilumina medio segundo (en un ×2, solo su mitad) */
+  el.querySelectorAll('.lsflash').forEach(x=>x.remove());
+  el.insertAdjacentHTML('beforeend','<i class="lsflash" style="left:'+(k*100/n)+'%;width:'+(100/n)+'%"></i>');
+  setTimeout(()=>{const f=el.querySelector('.lsflash');if(f)f.remove();},650);
   const mp=liveMap()[sg.si];
   liveFollow(mp?mp.t:sg.si,true);
   if(play.on&&play.scope==null){if(play.beat<play.countIn)play.beat=play.countIn;playSeek(sg.start);return;}
@@ -10979,7 +10987,7 @@ function normHeadH(){
    más de una el mismo día) y se copia a version.txt del repositorio (ver CLAUDE.md). En la app instalada (https)
    se compara con la publicada al abrir y al volver a la app: si hay otra, el número avisa y al tocarlo recarga
    (nunca con cambios sin guardar). Como archivo del PC (file://) solo muestra el número */
-const APP_VER='2026.12.07h';
+const APP_VER='2026.12.07i';
 (()=>{
   const el=document.getElementById('appver');if(!el)return;
   const web=location.protocol==='https:';
