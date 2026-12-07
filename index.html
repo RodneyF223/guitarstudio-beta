@@ -1482,9 +1482,7 @@
   .secrow.compact .secnote{align-self:flex-start;width:auto;max-width:calc(100% - 20px);margin:0 10px 5px;line-height:1.35}
   .secrow.compact.noslots .secnote{margin:8px 10px}
   .secrow.compact .slot.playing{background:color-mix(in srgb, var(--play) 14%, transparent)}
-  .secrow.compact .secctl{display:flex;flex-direction:column;gap:3px;padding:6px 5px}
-  .secrow.compact .secctl.xopen{display:grid;gap:5px;padding:8px}
-  .secrow.compact .scbtn{font-size:13px;padding:2px 4px}
+  /* 2026-12-07 (Rodney): la columna de botones mide lo mismo en vista simple y con diagramas (antes, en simple, más estrecha) */
   .secrow.compact .secname{font-size:16px;padding:8px 3px;width:var(--namew,auto)}
   .secrow.compact .secname.editing{width:auto}
   .secrow.compact .secname .tname{max-height:120px;max-width:58px;line-height:1.15}
@@ -11111,7 +11109,7 @@ function normHeadH(){
    más de una el mismo día) y se copia a version.txt del repositorio (ver CLAUDE.md). En la app instalada (https)
    se compara con la publicada al abrir y al volver a la app: si hay otra, el número avisa y al tocarlo recarga
    (nunca con cambios sin guardar). Como archivo del PC (file://) solo muestra el número */
-const APP_VER='2026.12.07u';
+const APP_VER='2026.12.07v';
 (()=>{
   const el=document.getElementById('appver');if(!el)return;
   const web=location.protocol==='https:';
