@@ -8936,6 +8936,20 @@ document.addEventListener('click',e=>{
   }
 });
 let SELTRK={si:-1,t:0};
+/* 2026-12-07 (Rodney): como las ventanas de Windows — tocar CUALQUIER parte de una sección la hace la activa (donde
+   entran los acordes de la paleta) y el toque sigue haciendo lo suyo (abrir una ficha, arrastrar…). Sin repintar la
+   canción: solo cambia el marco, para no cortar lo que el dedo esté empezando. */
+function setActiveSec(si){
+  if(si===S.active||!S.sections[si])return;
+  S.active=si;
+  document.querySelectorAll('#sections .secrow').forEach(r=>r.classList.toggle('on',+r.dataset.si===si));
+  try{updateLickTarget();}catch(e){}
+}
+document.addEventListener('pointerdown',e=>{
+  const c=document.body.classList;if(c.contains('live')||c.contains('lyr'))return;
+  const row=e.target.closest&&e.target.closest('#sections .secrow[data-si]');
+  if(row)setActiveSec(+row.dataset.si);
+},true);
 
 function startRename(si){
   const nameEl=document.querySelector('.secname[data-selsec="'+si+'"]');
@@ -10987,7 +11001,7 @@ function normHeadH(){
    más de una el mismo día) y se copia a version.txt del repositorio (ver CLAUDE.md). En la app instalada (https)
    se compara con la publicada al abrir y al volver a la app: si hay otra, el número avisa y al tocarlo recarga
    (nunca con cambios sin guardar). Como archivo del PC (file://) solo muestra el número */
-const APP_VER='2026.12.07i';
+const APP_VER='2026.12.07j';
 (()=>{
   const el=document.getElementById('appver');if(!el)return;
   const web=location.protocol==='https:';
