@@ -1289,6 +1289,14 @@
      el avance) la pastilla cuenta la vuelta («2/4») y el tramo se rellena hasta el final de la vuelta en curso.
      Los bloques de varias secciones no cambian: salen vuelta a vuelta, cada sección con su nombre. */
   .lss.rpass{position:relative}
+  /* «boom» del acorde recién añadido (2026-12-07) */
+  .slot.boom{animation:slboom .72s cubic-bezier(.2,.9,.25,1);z-index:3}
+  @keyframes slboom{
+    0%{transform:scale(.55);box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 75%,transparent),0 0 0 0 color-mix(in srgb,var(--accent) 40%,transparent)}
+    40%{transform:scale(1.08);box-shadow:0 0 0 10px color-mix(in srgb,var(--accent) 45%,transparent),0 0 0 22px color-mix(in srgb,var(--accent) 18%,transparent)}
+    100%{transform:scale(1);box-shadow:0 0 0 22px transparent,0 0 0 40px transparent}}
+  @media (prefers-reduced-motion: reduce){.slot.boom{animation:slboomr .7s ease-out}
+    @keyframes slboomr{0%{box-shadow:0 0 0 4px var(--accent)}100%{box-shadow:0 0 0 4px transparent}}}
   #livestrip .lss{position:relative}
   .lss .lsflash{position:absolute;top:0;bottom:0;pointer-events:none;background:var(--play);mix-blend-mode:normal;
     box-shadow:inset 0 0 0 3px var(--ink);animation:lsflash .6s ease-out forwards}
@@ -4023,9 +4031,13 @@ function midsHTML(mids){
   return (mids||[]).map(p=>'<i class="midbar" style="left:'+p+'%" aria-hidden="true"></i>').join('');
 }
 /* un silencio / corte nuevo: dura 1 compás y la batería para */
-function newNC(){return {nc:true,drums:'stop',measures:1,beats:S.ts};}
+/* 2026-12-07 (Rodney): el acorde recién añadido entra con un «boom» corto para encontrarlo a la primera.
+   Los que se crean se apuntan aquí y, al pintar la canción, se animan una vez (los movidos o deshechos, no). */
+const NEWSL=new Set();
+function markNew(o){NEWSL.add(o);return o;}
+function newNC(){return markNew({nc:true,drums:'stop',measures:1,beats:S.ts});}
 function newSlot(chord,voicing){
-  return {chord:JSON.parse(JSON.stringify(chord)),voicing:JSON.parse(JSON.stringify(voicing||getVoicings(chord)[0])),measures:1,beats:S.ts};
+  return markNew({chord:JSON.parse(JSON.stringify(chord)),voicing:JSON.parse(JSON.stringify(voicing||getVoicings(chord)[0])),measures:1,beats:S.ts});
 }
 /* panel del chip de duración: fila de compases y fila de tiempos.
    Clic normal = esa duración exacta. Con «＋» encendido (o Mayús+clic) las dos filas se SUMAN:
@@ -9158,7 +9170,7 @@ function slotDropApply(P,si,d){ /* d = {el, ei, after}: el nulo = al final de la
   let ns;
   if(P.kind==='chord')ns=newSlot(P.chord,P.voicing);
   else if(P.kind==='nc')ns=newNC();
-  else if(P.kind==='copy')ns=bareSlot(JSON.parse(JSON.stringify(S.sections[P.si].slots[P.ei])));
+  else if(P.kind==='copy')ns=markNew(bareSlot(JSON.parse(JSON.stringify(S.sections[P.si].slots[P.ei]))));
   else{
     const src=S.sections[P.si].slots;
     lineEndOff(src,P.ei);
@@ -10207,7 +10219,17 @@ document.getElementById('livelyr').addEventListener('click',()=>{
 });
 window.addEventListener('resize',()=>{if(document.body.classList.contains('live')&&llMods().l){llSync();llRender();}});
 document.getElementById('livelyr').addEventListener('scroll',()=>{if(!play.on&&LL.goal==null)LL.y=null;},{passive:true});
-{const _rs=renderSections;renderSections=function(){llSync();const r=_rs.apply(this,arguments);llSync();llRender();return r;};}
+{const _rs=renderSections;renderSections=function(){llSync();const r=_rs.apply(this,arguments);llSync();llRender();slBoom();return r;};}
+function slBoom(){
+  if(!NEWSL.size)return;
+  if(!document.body.classList.contains('live'))S.sections.forEach((sec,si)=>(sec.slots||[]).forEach((sl,ei)=>{
+    if(!NEWSL.has(sl))return;
+    const el=document.querySelector('#sections .slot[data-si="'+si+'"][data-ei="'+ei+'"]');if(!el)return;
+    el.classList.remove('boom');void el.offsetWidth;el.classList.add('boom');
+    setTimeout(()=>el.classList.remove('boom'),800);
+  }));
+  NEWSL.clear();
+}
 function enterLive(){
   if(play.on)stopPlay();
   ADV.song=null;
@@ -11014,7 +11036,7 @@ function normHeadH(){
    más de una el mismo día) y se copia a version.txt del repositorio (ver CLAUDE.md). En la app instalada (https)
    se compara con la publicada al abrir y al volver a la app: si hay otra, el número avisa y al tocarlo recarga
    (nunca con cambios sin guardar). Como archivo del PC (file://) solo muestra el número */
-const APP_VER='2026.12.07k';
+const APP_VER='2026.12.07l';
 (()=>{
   const el=document.getElementById('appver');if(!el)return;
   const web=location.protocol==='https:';
