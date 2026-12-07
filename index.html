@@ -4159,7 +4159,7 @@ function secCtlHTML(sec,si,cpt,showNote){
     (si<S.sections.length-1?B('data-mergesec="'+si+'"','scx','corner-right-down',TR('fusionar ↓','merge ↓'),TR('Fusionar con la sección siguiente','Merge with the next section')):'')+
     (showNote?'':B('data-addnote="'+si+'"','scx','sticky-note',TR('nota','note'),TR('Añadir nota para el directo','Add a note for live mode')))+
     lvBtnHTML(si)+
-    (S.sections.length>1?B('data-delsec="'+si+'"','scx del','x','eliminar',TR('Eliminar sección (Ctrl+Z deshace)','Delete section (Ctrl+Z undoes)')):'')+
+    (S.sections.length>1?B('data-delsec="'+si+'"','scx del','x',TR('eliminar','delete'),TR('Eliminar sección (Ctrl+Z deshace)','Delete section (Ctrl+Z undoes)')):'')+
     '<button class="scbtn scclose" data-moresec="'+si+'" title="'+esc(TR('Cerrar los botones (o desliza la sección a la izquierda)','Close the buttons (or swipe the section to the left)'))+'">'+ICO('chevron-left')+TR('<span class="sclab">cerrar</span></button>','<span class="sclab">close</span></button>')+
     '</div>';
 }
@@ -11093,7 +11093,7 @@ function normHeadH(){
    más de una el mismo día) y se copia a version.txt del repositorio (ver CLAUDE.md). En la app instalada (https)
    se compara con la publicada al abrir y al volver a la app: si hay otra, el número avisa y al tocarlo recarga
    (nunca con cambios sin guardar). Como archivo del PC (file://) solo muestra el número */
-const APP_VER='2026.12.07n';
+const APP_VER='2026.12.07o';
 (()=>{
   const el=document.getElementById('appver');if(!el)return;
   const web=location.protocol==='https:';
