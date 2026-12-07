@@ -484,9 +484,17 @@
      Desde 1200 px: arriba, el círculo a la izquierda y, a su derecha, acordes de la escala · leyenda · trucos;
      debajo, los voicings a todo lo ancho. Las dos columnas dejan de ser cajas (display:contents) y cada panel va a
      su sitio de la rejilla. En el ordenador la página llega hasta 1800 px (antes 1500: sobraba margen a los lados). */
+  /* 2026-12-07 (Rodney): «los acordes no pueden ir encima de la leyenda» y «leyenda y círculo pueden ir unidos»:
+     el círculo con la leyenda pegada debajo (una sola caja) a la izquierda, los trucos a la derecha, y la paleta de
+     acordes a todo lo ancho justo encima de los voicings (al engancharse arriba, también a todo lo ancho). */
   @media (min-width:1200px){
-    .main{grid-template-columns:minmax(360px,480px) minmax(0,1fr);grid-template-areas:"circ pal" "circ leg" "circ trk" "voi voi";
-      gap:14px 16px;max-width:1800px}
+    .main{grid-template-columns:minmax(360px,480px) minmax(0,1fr);grid-template-areas:"circ trk" "leg trk" "pal pal" "voi voi";
+      grid-template-rows:auto 1fr auto auto;gap:14px 16px;max-width:1800px}
+    .main>.left>.panel:first-child{border-bottom-width:0;border-bottom-left-radius:0;border-bottom-right-radius:0}
+    .main>.left>[data-fold="leyenda"]{margin-top:-14px;border-top:1.5px dashed var(--line);border-top-left-radius:0;border-top-right-radius:0}
+    .main>.left>[data-fold="leyenda"] .lgrow{grid-template-columns:1fr;gap:4px}
+    .main>.left>[data-fold="leyenda"] .lglab{padding-top:0}
+    .main>.right>.ppanel{margin-top:4px}
     .main>.left,.main>.right{display:contents}
     .main>.left>.panel:first-child{grid-area:circ}
     .main>.left>[data-fold="leyenda"]{grid-area:leg}
@@ -3240,6 +3248,7 @@ function palStrip(){
     PSTRIP.addEventListener('click',e=>{const b=e.target.closest('[data-si]');if(!b)return;e.stopPropagation();palStripPick(+b.dataset.si);});
     let raf=0;const upd=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;palStripPos();});};
     window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',upd);
+    PSTRIP.addEventListener('transitionend',upd); /* 2026-12-07: al compactarse, el título del grupo sube justo debajo (sin hueco) */
   }
   /* las mismas fichas y etiquetas de función que la paleta, con el silencio al final (2026-11-26: sin grados al engancharse) */
   PSTRIP.innerHTML='<div class="psrow">'+PALETTE.map((c,i)=>{const f=FUNCS[chordFunc(c)];
@@ -11137,7 +11146,7 @@ function normHeadH(){
    más de una el mismo día) y se copia a version.txt del repositorio (ver CLAUDE.md). En la app instalada (https)
    se compara con la publicada al abrir y al volver a la app: si hay otra, el número avisa y al tocarlo recarga
    (nunca con cambios sin guardar). Como archivo del PC (file://) solo muestra el número */
-const APP_VER='2026.12.07zb';
+const APP_VER='2026.12.07zc';
 (()=>{
   const el=document.getElementById('appver');if(!el)return;
   const web=location.protocol==='https:';
