@@ -1289,6 +1289,10 @@
      el avance) la pastilla cuenta la vuelta («2/4») y el tramo se rellena hasta el final de la vuelta en curso.
      Los bloques de varias secciones no cambian: salen vuelta a vuelta, cada sección con su nombre. */
   .lss.rpass{position:relative}
+  /* pista de las secciones deslizables (2026-12-07) */
+  .secrow.xhint>.secbody,.secrow.xhint>.secgut{animation:xhint .42s cubic-bezier(.3,.7,.25,1) both;animation-delay:var(--hd,0ms)}
+  @keyframes xhint{0%{transform:none}40%{transform:translateX(64px)}60%{transform:translateX(64px)}100%{transform:none}}
+  @media (prefers-reduced-motion: reduce){.secrow.xhint>.secbody,.secrow.xhint>.secgut{animation:none}}
   /* «boom» del acorde recién añadido (2026-12-07) */
   .slot.boom{animation:slboom .72s cubic-bezier(.2,.9,.25,1);z-index:3}
   @keyframes slboom{
@@ -4162,6 +4166,7 @@ function secCtlHTML(sec,si,cpt,showNote){
 function secCtlOpen(si,force){ /* abre (o cierra si ya está abierta) sin redibujar; force = true/false lo fija */
   const sec=S.sections[si];
   XOPEN=force===true?(sec||null):force===false?null:((sec&&XOPEN!==sec)?sec:null);
+  if(XOPEN)drwUsed();
   document.querySelectorAll('#sections .secctl').forEach(el=>{
     const on=XOPEN!=null&&S.sections[+el.dataset.ctl]===XOPEN;
     el.classList.toggle('xopen',on);
@@ -10219,11 +10224,44 @@ document.getElementById('livelyr').addEventListener('click',()=>{
 });
 window.addEventListener('resize',()=>{if(document.body.classList.contains('live')&&llMods().l){llSync();llRender();}});
 document.getElementById('livelyr').addEventListener('scroll',()=>{if(!play.on&&LL.goal==null)LL.y=null;},{passive:true});
-{const _rs=renderSections;renderSections=function(){llSync();const r=_rs.apply(this,arguments);llSync();llRender();slBoom();return r;};}
+{const _rs=renderSections;renderSections=function(){llSync();const r=_rs.apply(this,arguments);llSync();llRender();slBoom();drwHint();return r;};}
 /* 2026-12-07 (Rodney): «que la animación se active al VER el acorde en pantalla»: si la sección activa está más abajo y
    el acorde se añade con el + de la ficha, el boom espera a que bajes y salta cuando la ficha aparece. */
 const BOOMQ=new Map(); /* ficha (objeto) → hora en que se añadió */
 let BOOMIO=null;
+/* ── pista: las secciones se deslizan un poco al abrir una canción (2026-12-07, Rodney) ──
+   «Para recordar que se pueden mover y ver el menú de atrás». Corta y rápida, solo en el estudio y solo las filas que se
+   ven. No siempre: mientras el menú de detrás se haya abierto menos de 3 veces, o si lleva 14 días sin abrirse
+   (se ha olvidado); y como mucho una vez al día. */
+function drwState(){let d=null;try{d=JSON.parse(STORE.getItem('gc-drw')||'null');}catch(e){}return d&&typeof d==='object'?d:{n:0,last:0,day:''};}
+function drwSave(d){try{STORE.setItem('gc-drw',JSON.stringify(d));}catch(e){}}
+function drwUsed(){const d=drwState();d.n=(d.n||0)+1;d.last=Date.now();drwSave(d);}
+let DRWKEY=null,DRWPEND=false;
+function drwHint(){
+  const c=document.body.classList;if(c.contains('live')||c.contains('lyr'))return;
+  const k=(S.songId==null?'':S.songId)+'|'+(S.songName||'');
+  if(k===DRWKEY){drwTry();return;}
+  DRWKEY=k;
+  const d=drwState(),today=new Date().toISOString().slice(0,10);
+  DRWPEND=!(d.day===today||((d.n||0)>=3&&Date.now()-(d.last||0)<14*864e5));
+  setTimeout(drwTry,350);
+}
+/* se hace cuando las secciones están a la vista (si la canción se abre con la página arriba, al bajar a ellas) */
+function drwTry(){
+  const c=document.body.classList;
+  if(!DRWPEND||c.contains('live')||c.contains('lyr')||XOPEN)return;
+  const hd=document.querySelector('.proghead'),tp=document.querySelector('.transport');
+  const top=hd?hd.getBoundingClientRect().bottom:0,bot=tp&&tp.offsetHeight?tp.getBoundingClientRect().top:innerHeight;
+  const rows=[...document.querySelectorAll('#sections .secrow')].filter(r=>{const b=r.getBoundingClientRect(),vis=Math.min(b.bottom,bot)-Math.max(b.top,top);return vis>Math.min(60,b.height*0.5);});
+  if(!rows.length)return;
+  DRWPEND=false;
+  const d=drwState();d.day=new Date().toISOString().slice(0,10);drwSave(d);
+  rows.forEach((r,i)=>{
+    r.style.setProperty('--hd',(i*55)+'ms');r.classList.add('xclip','xhint');
+    setTimeout(()=>{r.classList.remove('xhint');if(!r.classList.contains('xo'))r.classList.remove('xclip');},i*55+480);
+  });
+}
+window.addEventListener('scroll',()=>{if(DRWPEND){clearTimeout(drwTry._t);drwTry._t=setTimeout(drwTry,120);}},{passive:true});
 function slBoomEl(si,ei){return document.querySelector('#sections .slot[data-si="'+si+'"][data-ei="'+ei+'"]');}
 function slBoom(){
   const now=Date.now();
@@ -11055,7 +11093,7 @@ function normHeadH(){
    más de una el mismo día) y se copia a version.txt del repositorio (ver CLAUDE.md). En la app instalada (https)
    se compara con la publicada al abrir y al volver a la app: si hay otra, el número avisa y al tocarlo recarga
    (nunca con cambios sin guardar). Como archivo del PC (file://) solo muestra el número */
-const APP_VER='2026.12.07m';
+const APP_VER='2026.12.07n';
 (()=>{
   const el=document.getElementById('appver');if(!el)return;
   const web=location.protocol==='https:';
