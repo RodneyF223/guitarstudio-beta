@@ -449,7 +449,10 @@
   @media (max-width:620px){.setgrid{grid-template-columns:1fr}}
   /* por debajo de 1100 px (tableta en vertical) metrónomo, batería, sonido y mezcla se quedan solo con su icono:
      así la barra cabe en UNA línea. El nombre sigue en el «title» */
-  @media (max-width:1100px){
+  /* 2026-12-07: con ⏮ ⏭ junto al volumen la barra se partía en dos líneas hacia 1270 px (la web en el portátil):
+     hasta 1340 el volumen va solo con su icono, y hasta 1220 todos los interruptores (antes hasta 1100) */
+  @media (max-width:1340px){.transport #volbtn .tlab{display:none}.transport #volbtn{padding:0 14px}}
+  @media (max-width:1220px){
     .tlab{display:none}
     .transport .tsw,.transport #volbtn{padding:0 14px}
     /* sitio para ↶ ↷ sin que la barra salte a dos líneas en la tableta en vertical (876 px) */
@@ -478,46 +481,62 @@
   /* ── layout ──────────────────────────────── */
   .wide{margin:12px 18px 0;max-width:1464px}
   @media (min-width:1500px){.wide{margin:12px auto 0}}
-  .main{display:grid;grid-template-columns:minmax(340px,480px) 1fr;gap:16px;padding:14px 18px 4px;align-items:start;max-width:1500px;margin:0 auto}
-  @media (max-width:980px){.main{grid-template-columns:1fr}}
-  /* ── pantalla ancha (2026-11-12, Rodney: «que los voicings del acorde ocupen el ancho completo») ───────────────
-     Desde 1200 px: arriba, el círculo a la izquierda y, a su derecha, acordes de la escala · leyenda · trucos;
-     debajo, los voicings a todo lo ancho. Las dos columnas dejan de ser cajas (display:contents) y cada panel va a
-     su sitio de la rejilla. En el ordenador la página llega hasta 1800 px (antes 1500: sobraba margen a los lados). */
-  /* 2026-12-07 (Rodney): «los acordes no pueden ir encima de la leyenda» y «leyenda y círculo pueden ir unidos»:
-     el círculo con la leyenda pegada debajo (una sola caja) a la izquierda, los trucos a la derecha, y la paleta de
-     acordes a todo lo ancho justo encima de los voicings (al engancharse arriba, también a todo lo ancho). */
-  @media (min-width:1200px){
-    .main{grid-template-columns:minmax(360px,480px) minmax(0,1fr);grid-template-areas:"circ trk" "leg trk" "pal pal" "voi voi";
-      grid-template-rows:auto 1fr auto auto;gap:14px 16px;max-width:1800px}
-    .main>.left>.panel:first-child{border-bottom-width:0;border-bottom-left-radius:0;border-bottom-right-radius:0}
-    .main>.left>[data-fold="leyenda"]{margin-top:-14px;border-top:1.5px dashed var(--line);border-top-left-radius:0;border-top-right-radius:0}
-    .main>.left>[data-fold="leyenda"] .lgrow{grid-template-columns:1fr;gap:4px}
-    .main>.left>[data-fold="leyenda"] .lglab{padding-top:0}
-    .main>.right>.ppanel{margin-top:4px}
+  .main{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:14px 18px 4px;align-items:start;max-width:1500px;margin:0 auto}
+  /* ── arriba: círculo · leyenda · trucos (2026-12-07, Rodney: «ahorrar espacio… juntar círculo con leyenda, uno al lado
+     del otro… los trucos en una caja… que ocupe poco, que sea organizado, compatible con todas las versiones») ──────────
+     Desde 700 px las dos columnas dejan de ser cajas (display:contents) y cada panel va a su sitio de la rejilla:
+     · 700–1199 (tableta en vertical, portátil pequeño): círculo | leyenda; debajo, trucos, paleta y voicings a todo
+       lo ancho. Con la leyenda plegada, el círculo vuelve al ancho completo.
+     · desde 1200 (ordenador, tableta en horizontal): una sola franja círculo | leyenda | trucos de la misma altura (la
+       del círculo: los trucos no la estiran, su contenido va dentro con scroll propio) y debajo la paleta y los voicings
+       a todo lo ancho. La leyenda plegada queda en una tira vertical y los trucos ganan su ancho.
+     En el móvil (< 700) sigue todo en una columna. */
+  @media (min-width:700px){
     .main>.left,.main>.right{display:contents}
-    .main>.left>.panel:first-child{grid-area:circ}
+    .main>.left>.panel:first-child{grid-area:circ;display:flex;flex-direction:column}
+    .main>.left>.panel:first-child>.circwrap{margin:auto 0}
     .main>.left>[data-fold="leyenda"]{grid-area:leg}
     .main>.left>[data-fold="trucos"]{grid-area:trk}
-    .main>.right>.panel:first-child{grid-area:pal}
-    .main>.right>.panel:last-child{grid-area:voi}
-    .wide{max-width:1764px}
-  }
-  @media (min-width:1800px){.wide{margin:12px auto 0}}
-  /* ── tableta en vertical (2026-11-26, Rodney: «el círculo a un costado izquierdo y la leyenda a la derecha») ──
-     Entre 700 y 980 px (una sola columna): círculo a la izquierda, leyenda a su derecha (rótulos encima de cada
-     fila para que quepa) y los trucos debajo a todo lo ancho. Con la leyenda plegada, el círculo vuelve al ancho completo. */
-  @media (min-width:700px) and (max-width:980px){
-    .main>.left{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:stretch}
-    .main>.left>[data-fold="trucos"]{grid-column:1/-1}
-    .main>.left>.panel:first-child{display:flex;flex-direction:column;justify-content:center}
-    .main>.left:has(>[data-fold="leyenda"]:not([open]))>.panel:first-child{grid-column:1/-1}
-    .main>.left:has(>[data-fold="leyenda"]:not([open]))>[data-fold="leyenda"]{grid-column:1/-1}
+    .main>.right>.ppanel{grid-area:pal}
+    .main>.right>.vpanel{grid-area:voi}
     .main>.left>[data-fold="leyenda"] .lgrow{grid-template-columns:1fr;gap:4px}
     .main>.left>[data-fold="leyenda"] .lglab{padding-top:0}
+    /* las cabeceras de las cajas de arriba igual de altas: una sola raya de lado a lado */
+    .main>.left>.panel:first-child>.boxtitle,.main>.left>[data-fold]>summary{height:44px;box-sizing:border-box;padding-top:0;padding-bottom:0;display:flex;align-items:center}
+  }
+  @media (min-width:700px) and (max-width:1199px){
+    .main{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-areas:"circ leg" "trk trk" "pal pal" "voi voi"}
+    .main:has(>.left>[data-fold="leyenda"]:not([open])){grid-template-areas:"circ circ" "leg leg" "trk trk" "pal pal" "voi voi"}
+    .main>.left>.panel:first-child,.main>.left>[data-fold="leyenda"]{align-self:stretch}
     .main>.left>[data-fold="leyenda"] .lgdeg{width:34px}
     .main>.left>.panel:first-child .circlefoot{font-size:11.5px}
   }
+  @media (min-width:1200px){
+    .main{grid-template-columns:clamp(360px,29vw,460px) auto minmax(0,1fr);grid-template-areas:"circ leg trk" "pal pal pal" "voi voi voi";max-width:1800px}
+    .main>.left>.panel:first-child,.main>.left>[data-fold]{align-self:stretch}
+    .main>.left>.panel:first-child .circlefoot{font-size:11.5px}
+    .main>.left>[data-fold="leyenda"]{width:clamp(280px,21vw,320px)}
+    .main>.left>[data-fold="leyenda"] .lgdegs{gap:3px}
+    .main>.left>[data-fold="leyenda"] .lgdeg{width:31px}
+    .main>.left>[data-fold="leyenda"] .lgdots{gap:4px}
+    .main>.left>[data-fold="leyenda"] .lgdot{width:22px;height:22px;font-size:10.5px}
+    /* leyenda plegada: tira vertical con el título girado */
+    .main>.left>[data-fold="leyenda"]:not([open]){width:44px;padding:0}
+    .main>.left>[data-fold="leyenda"]:not([open])>summary{margin:0;height:100%;padding:12px 0;flex-direction:column;justify-content:flex-start;gap:12px;border-bottom:none}
+    .main>.left>[data-fold="leyenda"]:not([open])>summary .boxtitle{flex:none;writing-mode:vertical-rl;transform:rotate(180deg)}
+    .main>.left>[data-fold="leyenda"]:not([open])>summary .lgman{display:none}
+    .main>.left>[data-fold="leyenda"]:not([open])>summary .fchev{order:-1}
+    /* trucos: no se pliegan (no ahorraría alto) y su contenido llena la caja */
+    .main>.left>[data-fold="trucos"]{position:relative;min-width:0}
+    .main>.left>[data-fold="trucos"]>summary{cursor:default}
+    .main>.left>[data-fold="trucos"]>summary:hover{background:none}
+    .main>.left>[data-fold="trucos"]>summary .fchev{display:none}
+    .main>.left>[data-fold="trucos"] #tricks{position:absolute;left:16px;right:16px;top:56px;bottom:14px}
+    .main>.left>[data-fold="trucos"] .tk{height:100%;grid-template-rows:minmax(0,1fr)}
+    .main>.left>[data-fold="trucos"] .tkrail{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+    .wide{max-width:1764px}
+  }
+  @media (min-width:1800px){.wide{margin:12px auto 0}}
   .left,.right{display:flex;flex-direction:column;gap:14px;min-width:0}
   .boxpad{padding:14px 16px}
   .boxtitle{font-size:12.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink);
@@ -830,12 +849,70 @@
   .tchip .nm{font-size:15.5px;font-weight:900;line-height:1.1}
   .tchip.bor{border-style:dashed}
   .tchip.sel{outline:none;box-shadow:3px 3px 0 0 var(--line2);transform:translate(-1px,-1px)}
-  /* pestañas de los trucos (2026-10-28) */
-  .ttabs{display:flex;border:1.5px solid var(--line2);margin:0 0 12px}
-  .ttab{flex:1;height:32px;border:none;border-right:1.5px solid var(--line2);background:var(--panel);color:var(--ink);font-family:var(--font-n);
-    font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:0 4px;white-space:nowrap}
-  .ttab:last-child{border-right:none}
-  .ttab.on{background:var(--ink);color:var(--panel)}
+  /* ── trucos (2026-12-07, Rodney: «las pestañas al lado, que abran las secciones; las secciones en cajas con un conector
+     que conecte a otra caja al lado y esa información pase a la caja grande») ───────────────────────────────────────
+     Las pestañas se abren como un acordeón y enseñan sus secciones en cajitas; cada cajita lleva un conector (.tkjack) y
+     la elegida se enchufa con un cable (SVG, del color de la pestaña) a la caja grande (.tkdet), donde sale su contenido.
+     La caja se adapta a su propio ancho (container query): estrecha (móvil) = pestañas en fila, secciones debajo y el
+     cable cae a la caja grande. */
+  #tricks{container-type:inline-size}
+  .tk{position:relative;display:grid;grid-template-columns:minmax(148px,34%) minmax(0,1fr);column-gap:30px;align-items:stretch}
+  .tkcable{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:0}
+  .tkcable path{fill:none;stroke:var(--c);stroke-width:3;stroke-linecap:round}
+  .tkrail{position:relative;z-index:1;display:flex;flex-direction:column;gap:4px;min-width:0;padding-right:8px;margin-right:-8px}
+  .tktab{display:flex;align-items:center;gap:8px;flex:none;height:32px;padding:0 9px 0 10px;border:1.5px solid var(--line2);border-radius:2px;background:var(--panel);color:var(--ink);
+    font-family:var(--font-n);font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;text-align:left;touch-action:manipulation;cursor:pointer}
+  .tktab .tksw{width:10px;height:10px;flex:none;background:var(--c)}
+  .tktab .tkchev{margin-left:auto;display:inline-flex;color:var(--mut);transform:rotate(-90deg);transition:transform .15s}
+  .tktab .tkchev .ic{width:14px;height:14px;stroke-width:2.4}
+  .tktab.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 16%,var(--panel));cursor:default}
+  .tktab.on .tkchev{transform:none;color:var(--ink)}
+  @media (hover:hover){.tktab:not(.on):hover{box-shadow:var(--hov)}.tksec:not(.on):hover{border-color:var(--mut)}}
+  .tksecs{display:flex;flex-direction:column;gap:4px;margin:0 0 4px 12px}
+  .tkanim .tksecs{animation:tkopen .22s ease-out}
+  @keyframes tkopen{from{opacity:0;transform:translateY(-6px)}}
+  .tksec{position:relative;display:flex;align-items:center;gap:6px;min-height:32px;padding:4px 14px 4px 9px;border:1px solid var(--line);border-left:3px solid var(--c);
+    border-radius:0;background:var(--panel);color:var(--ink);font-family:var(--font-b);font-size:12.5px;font-weight:600;line-height:1.2;text-align:left;touch-action:manipulation;cursor:pointer}
+  .tksec .tkn{margin-left:auto;flex:none;font-family:var(--font-n);font-size:10.5px;font-weight:700;color:var(--mut)}
+  .tksec .tkn.on{background:var(--c);color:var(--on);padding:0 4px}
+  .tkjack{position:absolute;right:-7px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:var(--panel);border:2px solid var(--line);box-sizing:border-box}
+  .tksec.on{background:color-mix(in srgb,var(--c) 14%,var(--panel));border-color:var(--c);cursor:default}
+  .tksec.on .tkjack{background:var(--c);border-color:var(--c)}
+  .tkdet{position:relative;z-index:1;display:flex;flex-direction:column;min-width:0;border:1.5px solid var(--c);background:var(--panel)}
+  .tkplug{position:absolute;left:-7px;top:16px;width:12px;height:12px;border-radius:50%;background:var(--c);transition:top .35s cubic-bezier(.3,.7,.2,1),left .35s cubic-bezier(.3,.7,.2,1)}
+  .tkdin{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:10px 14px 12px;scrollbar-width:thin}
+  .tkhead{font-family:var(--font-d);font-size:12.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px}
+  .tkdin .trickhint{margin-bottom:10px}
+  .tkdin .trickrow.presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+  .tkdin .minortoggle{margin-bottom:6px}
+  .tkdin .presetbtn i{display:block;font-style:italic;font-weight:500;font-size:11px;color:var(--mut2);margin-top:2px;letter-spacing:.01em}
+  .trickrow.presets .presetbtn:hover i{color:inherit;opacity:.8}
+  /* caja ancha (ordenador grande): raíl con tope y el contenido algo más grande, para que la caja grande no quede hueca */
+  @container (min-width:700px){
+    .tk{grid-template-columns:minmax(190px,240px) minmax(0,1fr);column-gap:36px}
+    .tkdin{padding:14px 20px 16px}
+    .tkhead{font-size:14px;margin-bottom:5px}
+    .tkdin .trickhint{font-size:13px;max-width:72ch;margin-bottom:14px}
+    .tkdin .trickrow{gap:9px}
+    .tkdin .tchip{min-width:86px;padding:8px 14px 7px}
+    .tkdin .tchip .deg{font-size:12px}
+    .tkdin .tchip .nm{font-size:21px}
+    .tkdin .trickrow.presets{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+    .tkdin .presetbtn{padding:8px 12px 7px;font-size:14px}
+    .tkdin .presetbtn small{font-size:11.5px}
+    .tkdin .presetbtn i{font-size:12px}
+  }
+  @container (max-width:440px){
+    .tk{grid-template-columns:minmax(0,1fr);row-gap:18px}
+    .tkrail{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:0;margin:0}
+    .tktab{justify-content:center;padding:0 3px;font-size:10px;letter-spacing:0}
+    .tktab .tksw,.tktab .tkchev{display:none}
+    .tksecs{grid-row:2;grid-column:1/-1;flex-direction:row;margin:2px 0 0}
+    .tksec{flex:1 1 0;min-width:0;justify-content:center;text-align:center;padding:5px 5px 9px;border-left-width:1px;border-top:3px solid var(--c);font-size:11.5px}
+    .tksec:not(.on){border-left-color:var(--line)}
+    .tksec .tkn{display:none}
+    .tkjack{right:auto;left:50%;top:auto;bottom:-7px;margin:0 0 0 -6px}
+  }
   .trickrow.presets{gap:6px}
   .presetbtn small{display:block;font-family:var(--font-n);font-size:10.5px;font-weight:500;color:var(--mut);margin-top:1px;letter-spacing:0}
   .presetbtn b{font-weight:700}
@@ -3234,7 +3311,7 @@ function renderPalette(){
   }).join('')+
   /* silencio / corte (N.C.): arrástralo a la progresión o tócalo para añadirlo a la sección activa */
   TR('<div class="palcol"><button class="pchip ncchip" draggable="true" data-nc="1" title="Silencio / corte (N.C.): sin acorde, corta todo lo que esté sonando. Arrástralo a la progresión o haz clic para añadirlo a la sección activa">','<div class="palcol"><button class="pchip ncchip" draggable="true" data-nc="1" title="Rest / cut (N.C.): no chord, cuts whatever is ringing. Drag it into the progression or click to add it to the active section">')+
-    TR('<span class="deg">corte</span><span class="nm">'+RESTICO()+'</span><span class="nts">silencio</span></button>','<span class="deg">corte</span><span class="nm">'+RESTICO()+'</span><span class="nts">rest</span></button>')+
+    TR('<span class="deg">corte</span><span class="nm">'+RESTICO()+'</span><span class="nts">silencio</span></button>','<span class="deg">cut</span><span class="nm">'+RESTICO()+'</span><span class="nts">rest</span></button>')+
     '<span class="fnlab ncfn">—</span></div>';
   palStrip();
 }
@@ -3341,30 +3418,30 @@ function buildTricks(){
   return {sec,bor,mod,pas,kc,T};
 }
 const PRESETS=[
-  {name:'I – V – vi – IV',seq:[1,5,6,4]},
-  {name:'I – IV – V',seq:[1,4,5,1]},
-  {name:'vi – IV – I – V',seq:[6,4,1,5]},
-  {name:TR('I – vi – IV – V (años 50)','I – vi – IV – V (50s)'),seq:[1,6,4,5]},
-  {name:'I – IV – vi – V',seq:[1,4,6,5]},
-  {name:'IV – V – iii – vi (J-pop)',seq:[4,5,3,6]},
-  {name:TR('I – vi – ii – V (vuelta)','I – vi – ii – V (turnaround)'),seq:[1,6,2,5]},
-  {name:TR('Canon de Pachelbel','Pachelbel\'s Canon'),seq:[1,5,6,3,4,1,4,5]},
-  {name:'I – ♭VII – IV – I (rock)',seq:[1,'bVII',4,1]},
-  {name:TR('I – iii – IV – iv (agridulce)','I – iii – IV – iv (bittersweet)'),seq:[1,3,4,'iv']},
-  {name:TR('Bajo que baja: I – V/7 – vi – vi/5 – IV','Descending bass: I – V/7 – vi – vi/5 – IV'),seq:[1,'V/7',6,'vi/5',4]},
-  {name:TR('Bajo pedal: I – IV/I – V/I – I','Pedal bass: I – IV/I – V/I – I'),seq:[1,'IV/1','V/1',1]},
-  {name:TR('Blues 12 compases','12-bar blues'),blues:true},
-  {name:TR('Cadencia andaluza','Andalusian cadence'),andaluza:true},
+  {g:'pop',name:'I – V – vi – IV',seq:[1,5,6,4]},
+  {g:'cla',name:'I – IV – V',seq:[1,4,5,1]},
+  {g:'pop',name:'vi – IV – I – V',seq:[6,4,1,5]},
+  {g:'pop',name:TR('I – vi – IV – V (años 50)','I – vi – IV – V (50s)'),seq:[1,6,4,5]},
+  {g:'pop',name:'I – IV – vi – V',seq:[1,4,6,5]},
+  {g:'pop',name:'IV – V – iii – vi (J-pop)',seq:[4,5,3,6]},
+  {g:'cla',name:TR('I – vi – ii – V (vuelta)','I – vi – ii – V (turnaround)'),seq:[1,6,2,5]},
+  {g:'cla',name:TR('Canon de Pachelbel','Pachelbel\'s Canon'),seq:[1,5,6,3,4,1,4,5]},
+  {g:'roc',name:'I – ♭VII – IV – I (rock)',seq:[1,'bVII',4,1]},
+  {g:'roc',name:TR('I – iii – IV – iv (agridulce)','I – iii – IV – iv (bittersweet)'),seq:[1,3,4,'iv']},
+  {g:'baj',name:TR('Bajo que baja: I – V/7 – vi – vi/5 – IV','Descending bass: I – V/7 – vi – vi/5 – IV'),seq:[1,'V/7',6,'vi/5',4]},
+  {g:'baj',name:TR('Bajo pedal: I – IV/I – V/I – I','Pedal bass: I – IV/I – V/I – I'),seq:[1,'IV/1','V/1',1]},
+  {g:'roc',name:TR('Blues 12 compases','12-bar blues'),blues:true},
+  {g:'roc',name:TR('Cadencia andaluza','Andalusian cadence'),andaluza:true},
   /* cadencias: finales de frase (pestaña «cadencias») */
-  {cad:1,name:TR('V – I · perfecta','V – I · perfect'),seq:[5,1],hint:TR('la más rotunda','the most final')},
-  {cad:1,name:TR('IV – I · plagal («amén»)','IV – I · plagal (“amen”)'),seq:[4,1],hint:TR('suave, de himno','gentle, hymn-like')},
-  {cad:1,name:TR('V – vi · rota','V – vi · deceptive'),seq:[5,6],hint:TR('engaña al oído: parece que acaba y sigue','fools the ear: it seems to end, then goes on')},
-  {cad:1,name:'ii – V – I',seq:[2,5,1],hint:TR('la del jazz y el pop','the jazz and pop one')},
-  {cad:1,name:TR('Vsus4 – V – I · retardo','Vsus4 – V – I · suspension'),seq:['Vsus4',5,1],hint:TR('aguanta la tensión un compás más','holds the tension one more bar')},
-  {cad:1,name:TR('iv – I · plagal menor','iv – I · minor plagal'),seq:['iv',1],hint:TR('agridulce, muy Beatles','bittersweet, very Beatles')},
-  {cad:1,name:'♭VII – I · rock',seq:['bVII',1],hint:TR('llega «por la puerta de atrás»','arrives “through the back door”')},
-  {cad:1,name:TR('♭VI – ♭VII – I · épica','♭VI – ♭VII – I · epic'),seq:['bVI','bVII',1],hint:TR('final de película','movie ending')},
-  {cad:1,name:TR('vi – ii – V7/vi – VI · picarda','vi – ii – V7/vi – VI · Picardy'),seq:[6,2,'V7/vi','VImaj'],hint:TR('en la menor relativa, y acaba en mayor','in the relative minor, ending in major')}
+  {cad:1,g:'cier',name:TR('V – I · perfecta','V – I · perfect'),seq:[5,1],hint:TR('la más rotunda','the most final')},
+  {cad:1,g:'cier',name:TR('IV – I · plagal («amén»)','IV – I · plagal (“amen”)'),seq:[4,1],hint:TR('suave, de himno','gentle, hymn-like')},
+  {cad:1,g:'sorp',name:TR('V – vi · rota','V – vi · deceptive'),seq:[5,6],hint:TR('engaña al oído: parece que acaba y sigue','fools the ear: it seems to end, then goes on')},
+  {cad:1,g:'cier',name:'ii – V – I',seq:[2,5,1],hint:TR('la del jazz y el pop','the jazz and pop one')},
+  {cad:1,g:'sorp',name:TR('Vsus4 – V – I · retardo','Vsus4 – V – I · suspension'),seq:['Vsus4',5,1],hint:TR('aguanta la tensión un compás más','holds the tension one more bar')},
+  {cad:1,g:'cier',name:TR('iv – I · plagal menor','iv – I · minor plagal'),seq:['iv',1],hint:TR('agridulce, muy Beatles','bittersweet, very Beatles')},
+  {cad:1,g:'epi',name:'♭VII – I · rock',seq:['bVII',1],hint:TR('llega «por la puerta de atrás»','arrives “through the back door”')},
+  {cad:1,g:'epi',name:TR('♭VI – ♭VII – I · épica','♭VI – ♭VII – I · epic'),seq:['bVI','bVII',1],hint:TR('final de película','movie ending')},
+  {cad:1,g:'sorp',name:TR('vi – ii – V7/vi – VI · picarda','vi – ii – V7/vi – VI · Picardy'),seq:[6,2,'V7/vi','VImaj'],hint:TR('en la menor relativa, y acaba en mayor','in the relative minor, ending in major')}
 ];
 function presetChords(p){
   const k=keyObj(),dia=majDiatonic();let T=null;
@@ -3380,39 +3457,124 @@ function presetNames(p){
   return L.map(c=>c.label).join(' ');
 }
 let TTAB='color';try{TTAB=STORE.getItem('gc-tricktab')||'color';}catch(e){}
-const TTABS=[['color','color'],['tension',TR('tensión','tension')],['cad',TR('cadencias','cadences')],['prog',TR('progresiones','progressions')]];
+/* pestaña → color del cable y de sus cajas (2026-12-07) */
+const TTABS=[['color','color','var(--g4)'],['tension',TR('tensión','tension'),'var(--g1)'],['cad',TR('cadencias','cadences'),'var(--g2)'],['prog',TR('progresiones','progressions'),'var(--g5)']];
+/* sección elegida en cada pestaña (gc-tricksec = {pestaña: sección}) */
+let TSEC={};try{TSEC=JSON.parse(STORE.getItem('gc-tricksec')||'{}')||{};}catch(e){}
+const TSEC_DEF={color:'bor',tension:'sec',cad:'cier',prog:'pop'};
+function trickSecs(t){
+  const add=TR(' Un toque la añade a la sección activa.',' One tap adds it to the active section.');
+  const addp=TR(' Un toque las añade a la sección activa, en la tonalidad elegida.',' One tap adds them to the active section, in the chosen key.');
+  const pg=g=>PRESETS.filter(p=>p.g===g);
+  return {
+    color:[
+      {id:'rel',n:TR('Menor relativa','Relative minor'),full:TR('Ver como menor relativa','View as relative minor'),tog:1,
+        hint:TR('Mismos acordes, otro centro: la canción suena melancólica. Añade el V de la menor armónica para tensión clásica.','Same chords, different centre: the song sounds melancholic. Add the V of the harmonic minor for classic tension.')},
+      {id:'bor',n:TR('Préstamos del menor','Borrowed from minor'),full:TR('Préstamos del menor paralelo','Borrowed from the parallel minor'),ch:t.bor,
+        hint:TR('Acordes «robados» a la menor con la misma tónica. ♭VII y ♭VI suenan a rock épico; iv, agridulce; iiø, a balada.','Chords “borrowed” from the minor key with the same tonic. ♭VII and ♭VI sound like epic rock; iv, bittersweet; iiø, like a ballad.')},
+      {id:'mod',n:TR('Sabores modales','Modal flavours'),full:TR('Sabores modales','Modal flavours'),ch:t.mod,
+        hint:TR('Cambian una sola nota de la escala: II mayor da brillo (lidio), v menor relaja la dominante (mixolidio), ♭II oscurece (frigio).','They change a single note of the scale: major II adds brightness (Lydian), minor v relaxes the dominant (Mixolydian), ♭II darkens (Phrygian).')}],
+    tension:[
+      {id:'sec',n:TR('Dominantes secundarias','Secondary dominants'),full:TR('Dominantes secundarias','Secondary dominants'),ch:t.sec,
+        hint:TR('Un acorde de 7ª que «apunta» al siguiente. Ponlo justo antes de su destino: V7/ii → ii, V7/V → V…','A 7th chord that “points” to the next one. Put it right before its target: V7/ii → ii, V7/V → V…')},
+      {id:'pas',n:TR('Sustitutos y de paso','Substitutes & passing'),full:TR('Sustitutos y acordes de paso','Substitutes and passing chords'),ch:t.pas,
+        hint:TR('Justo antes de su destino: subV7 baja medio tono hasta el I; cada °7 sube medio tono al acorde que marca su color; Vsus4 retrasa la llegada al V.','Right before their target: subV7 drops a half step to the I; each °7 rises a half step to the chord its colour marks; Vsus4 delays the arrival on the V.')},
+      {id:'kc',n:TR('Cambio de tono','Key change'),full:TR('Cambio de tonalidad (el «camionero»)','Key change (the “truck driver\'s gear change”)'),ch:t.kc,
+        hint:TR('Para subir el último estribillo: toca este 7 justo antes y empieza el estribillo en la tonalidad nueva (+1 tono o +½).','To lift the last chorus: play this 7 right before and start the chorus in the new key (+1 whole step or +½).')}],
+    cad:[
+      {id:'cier',n:TR('Cierran','Closing'),full:TR('Cadencias que cierran','Cadences that close'),pr:pg('cier'),
+        hint:TR('Acaban la frase en casa: al final de un verso o del estribillo.','They end the phrase at home: at the end of a verse or chorus.')+add},
+      {id:'sorp',n:TR('Sorprenden','Surprising'),full:TR('Cadencias que sorprenden','Cadences that surprise'),pr:pg('sorp'),
+        hint:TR('Parece que la frase acaba… y no: engañan al oído, retrasan la llegada o cambian de color en el último momento.','It seems the phrase is ending… and it isn’t: they fool the ear, delay the arrival or change colour at the last moment.')+add},
+      {id:'epi',n:TR('Épicas','Epic'),full:TR('Cadencias épicas','Epic cadences'),pr:pg('epi'),
+        hint:TR('Llegan al I desde acordes prestados del menor: suenan a rock y a final de película.','They reach the I from chords borrowed from the minor: they sound like rock and movie endings.')+add}],
+    prog:[
+      {id:'pop',n:'Pop',full:TR('Progresiones pop','Pop progressions'),pr:pg('pop'),
+        hint:TR('Las de mil canciones: cuatro acordes que se repiten en bucle.','The ones behind a thousand songs: four chords looping round.')+addp},
+      {id:'cla',n:TR('Clásicas','Classics'),full:TR('Progresiones clásicas','Classic progressions'),pr:pg('cla'),
+        hint:TR('Las bases de siempre: la del rock and roll, la vuelta del jazz y el Canon.','The old foundations: the rock and roll one, the jazz turnaround and the Canon.')+addp},
+      {id:'baj',n:TR('Bajo que se mueve','Moving bass'),full:TR('Con el bajo en movimiento','With a moving bass'),pr:pg('baj'),
+        hint:TR('El bajo camina (o se queda quieto) mientras los acordes cambian por encima: suena a balada y a Beatles.','The bass walks (or stays put) while the chords change above it: it sounds like a ballad, very Beatles.')+addp},
+      {id:'roc',n:TR('Rock, blues, flamenco','Rock, blues, flamenco'),full:TR('Rock, blues y flamenco','Rock, blues and flamenco'),pr:pg('roc'),
+        hint:TR('El ♭VII del rock, el iv agridulce, los 12 compases del blues y la cadencia andaluza.','The rock ♭VII, the bittersweet iv, the 12-bar blues and the Andalusian cadence.')+addp}]
+  };
+}
+let TKLAST='',TKANIM=0,TKPLUG=null;
 function renderTricks(){
   const t=buildTricks();
   TRICKLIST=t.sec.concat(t.bor,t.mod,t.pas,t.kc);
   const chip=(c,brd)=>{const i=TRICKLIST.indexOf(c);
     return '<button class="tchip'+(c.trick==='bor'?' bor':'')+(isSel(c)?' sel':'')+'" draggable="true" data-reg="trk" data-idx="'+i+'" style="border-color:'+(brd||c.targetColor||c.color)+'" title="'+esc(c.label)+'"><span class="deg">'+esc(c.deg)+'</span><span class="nm">'+esc(c.label)+'</span></button>';};
-  const grp=(lab,hint,body)=>'<div class="trickgroup"><div class="tricklabel">'+lab+'</div>'+(hint?'<p class="trickhint">'+hint+'</p>':'')+body+'</div>';
   const row=L=>'<div class="trickrow">'+L.map(c=>chip(c)).join('')+'</div>';
   const pre=(L)=>'<div class="trickrow presets">'+L.map(p=>{const i=PRESETS.indexOf(p);
-    return '<button class="presetbtn" data-preset="'+i+'"'+(p.hint?' title="'+esc(p.hint)+'"':'')+'><b>'+esc(p.name)+'</b><small>'+esc(presetNames(p))+'</small></button>';}).join('')+'</div>';
+    return '<button class="presetbtn" data-preset="'+i+'"><b>'+esc(p.name)+'</b><small>'+esc(presetNames(p))+'</small>'+(p.hint?'<i>'+esc(p.hint)+'</i>':'')+'</button>';}).join('')+'</div>';
   if(!TTABS.some(x=>x[0]===TTAB))TTAB='color';
-  let h='<div class="ttabs" role="tablist">'+TTABS.map(([id,n])=>'<button type="button" role="tab" class="ttab'+(TTAB===id?' on':'')+'" data-ttab="'+id+'" aria-selected="'+(TTAB===id)+'">'+n+'</button>').join('')+'</div>';
-  if(TTAB==='color'){
-    h+='<div class="trickgroup"><label class="minortoggle"><input type="checkbox" id="minorview"'+(S.minorView?' checked':'')+TR('> Ver como menor relativa (','> View as relative minor (')+esc(nName(relMinorPc(),keyObj().flat))+'m)</label>'+
-       TR('<p class="trickhint">Mismos acordes, otro centro: la canción suena melancólica. Añade el V de la menor armónica para tensión clásica.</p></div>','<p class="trickhint">Same chords, different centre: the song sounds melancholic. Add the V of the harmonic minor for classic tension.</p></div>');
-    h+=grp(TR('Préstamos del menor paralelo','Borrowed from the parallel minor'),TR('Acordes «robados» a la menor con la misma tónica. ♭VII y ♭VI suenan a rock épico; iv, agridulce; iiø, a balada.','Chords “borrowed” from the minor key with the same tonic. ♭VII and ♭VI sound like epic rock; iv, bittersweet; iiø, like a ballad.'),row(t.bor));
-    h+=grp(TR('Sabores modales','Modal flavours'),TR('Cambian una sola nota de la escala: II mayor da brillo (lidio), v menor relaja la dominante (mixolidio), ♭II oscurece (frigio).','They change a single note of the scale: major II adds brightness (Lydian), minor v relaxes the dominant (Mixolydian), ♭II darkens (Phrygian).'),row(t.mod));
-  }else if(TTAB==='tension'){
-    h+=grp(TR('Dominantes secundarias','Secondary dominants'),TR('Un acorde de 7ª que «apunta» al siguiente. Ponlo justo antes de su destino: V7/ii → ii, V7/V → V…','A 7th chord that “points” to the next one. Put it right before its target: V7/ii → ii, V7/V → V…'),row(t.sec));
-    h+=grp(TR('Sustitutos y acordes de paso','Substitutes and passing chords'),TR('Justo antes de su destino: subV7 baja medio tono hasta el I; cada °7 sube medio tono al acorde que marca su color; Vsus4 retrasa la llegada al V.','Right before their target: subV7 drops a half step to the I; each °7 rises a half step to the chord its colour marks; Vsus4 delays the arrival on the V.'),row(t.pas));
-    h+=grp(TR('Cambio de tonalidad (el «camionero»)','Key change (the “truck driver\'s gear change”)'),TR('Para subir el último estribillo: toca este 7 justo antes y empieza el estribillo en la tonalidad nueva (+1 tono o +½).','To lift the last chorus: play this 7 right before and start the chorus in the new key (+1 whole step or +½).'),row(t.kc));
-  }else if(TTAB==='cad'){
-    h+=grp(TR('Finales de frase','Phrase endings'),TR('Cómo acaba una frase decide si «cierra» o pide seguir. Un clic añade la cadencia a la sección activa.','How a phrase ends decides whether it “closes” or asks to go on. One click adds the cadence to the active section.'),pre(PRESETS.filter(p=>p.cad)));
-  }else{
-    h+=grp(TR('Progresiones que funcionan','Progressions that work'),TR('Un clic las añade a la sección activa, en la tonalidad elegida. Debajo, los acordes que salen.','One click adds them to the active section, in the chosen key. Below, the resulting chords.'),pre(PRESETS.filter(p=>!p.cad)));
-  }
-  document.getElementById('tricks').innerHTML=h;
+  const SECS=trickSecs(t),L=SECS[TTAB];
+  let sec=L.find(x=>x.id===TSEC[TTAB])||L.find(x=>x.id===TSEC_DEF[TTAB])||L[0];
+  const col=TTABS.find(x=>x[0]===TTAB)[2],key=TTAB+'/'+sec.id,changed=key!==TKLAST,tabCh=TKLAST.split('/')[0]!==TTAB;
+  const host=document.getElementById('tricks'),old=host.querySelector('.tk');
+  const keepRail=old?old.querySelector('.tkrail').scrollTop:0,keepDet=old&&!changed?old.querySelector('.tkdin').scrollTop:0;
+  const relm=esc(nName(relMinorPc(),keyObj().flat))+'m';
+  let h='<div class="tk'+(TKLAST&&tabCh?' tkanim':'')+'" style="--c:'+col+'"><svg class="tkcable" aria-hidden="true"><path/></svg><div class="tkrail" role="tablist">';
+  TTABS.forEach(([id,n,c])=>{const on=id===TTAB;
+    h+='<button type="button" role="tab" class="tktab'+(on?' on':'')+'" data-ttab="'+id+'" aria-selected="'+on+'" style="--c:'+c+'"><i class="tksw"></i><span>'+n+'</span><span class="tkchev">'+ICO('chevron-down')+'</span></button>';
+    if(on)h+='<div class="tksecs">'+L.map(x=>'<button type="button" class="tksec'+(x===sec?' on':'')+'" data-tsec="'+x.id+'"'+(x.full!==x.n?' title="'+esc(x.full)+'"':'')+'>'+esc(x.n)+
+      (x.tog?'<span class="tkn'+(S.minorView?' on':'')+'">'+relm+'</span>':'<span class="tkn">'+(x.ch||x.pr).length+'</span>')+'<i class="tkjack"></i></button>').join('')+'</div>';
+  });
+  h+='</div><div class="tkdet"><i class="tkplug"></i><div class="tkdin"><div class="tkhead">'+esc(sec.full)+'</div>';
+  if(sec.tog)h+='<label class="minortoggle"><input type="checkbox" id="minorview"'+(S.minorView?' checked':'')+'> '+TR('Ver como menor relativa (','View as relative minor (')+relm+')</label><p class="trickhint">'+sec.hint+'</p>';
+  else h+='<p class="trickhint">'+sec.hint+'</p>'+(sec.ch?row(sec.ch):pre(sec.pr));
+  h+='</div></div></div>';
+  host.innerHTML=h;
+  const tk=host.firstChild;tk.querySelector('.tkrail').scrollTop=keepRail;tk.querySelector('.tkdin').scrollTop=keepDet;
+  if(changed&&TKLAST){const rl=tk.querySelector('.tkrail'),x=tk.querySelector('.tksec.on');
+    if(x&&rl.scrollHeight>rl.clientHeight){const r=x.getBoundingClientRect(),q=rl.getBoundingClientRect(); /* que se vea la elegida (solo el raíl, no la página) */
+      if(r.bottom>q.bottom)rl.scrollTop+=r.bottom-q.bottom+4;else if(r.top<q.top)rl.scrollTop-=q.top-r.top+4;}}
+  tkCable(changed&&!!TKLAST);
+  TKLAST=key;
 }
-document.getElementById('tricks').addEventListener('click',e=>{
-  const b=e.target.closest&&e.target.closest('[data-ttab]');if(!b)return;
-  TTAB=b.dataset.ttab;try{STORE.setItem('gc-tricktab',TTAB);}catch(er){}
-  renderTricks();
-});
+/* el cable: de la cajita elegida a la caja grande. Al lado (ancho) sale del borde derecho de la cajita y entra por el
+   izquierdo de la caja grande a su misma altura (dentro de la caja); debajo (móvil) cae desde la cajita. Se dibuja al
+   elegir otra sección (animado) y cada vez que algo cambia de tamaño (sin animar). */
+function tkCable(anim){
+  const tk=document.querySelector('#tricks .tk');if(!tk)return;
+  const j=tk.querySelector('.tksec.on .tkjack'),d=tk.querySelector('.tkdet'),p=tk.querySelector('.tkcable path'),pl=tk.querySelector('.tkplug');
+  if(!j||!d||!p||!pl)return;
+  const B=tk.getBoundingClientRect();if(!B.width||!B.height)return;
+  const J=j.getBoundingClientRect(),D=d.getBoundingClientRect(),R=tk.querySelector('.tkrail').getBoundingClientRect();
+  const x1=J.left+J.width/2-B.left;let y1=J.top+J.height/2-B.top,path,pt;
+  if(D.left>=J.right-2){
+    y1=Math.max(R.top-B.top+6,Math.min(R.bottom-B.top-6,y1)); /* si la cajita quedó fuera por el scroll del raíl */
+    const x2=D.left-B.left+1,y2=Math.max(D.top-B.top+16,Math.min(D.bottom-B.top-16,y1)),m=Math.max(10,(x2-x1)*.55);
+    path='M'+x1.toFixed(1)+' '+y1.toFixed(1)+' C'+(x1+m).toFixed(1)+' '+y1.toFixed(1)+' '+(x2-m).toFixed(1)+' '+y2.toFixed(1)+' '+x2.toFixed(1)+' '+y2.toFixed(1);
+    pt={l:-7,t:y2-(D.top-B.top)-6-1.5};
+  }else{
+    const x2=Math.max(D.left-B.left+16,Math.min(D.right-B.left-16,x1)),y2=D.top-B.top+1,m=Math.max(5,(y2-y1)*.55);
+    path='M'+x1.toFixed(1)+' '+y1.toFixed(1)+' C'+x1.toFixed(1)+' '+(y1+m).toFixed(1)+' '+x2.toFixed(1)+' '+(y2-m).toFixed(1)+' '+x2.toFixed(1)+' '+y2.toFixed(1);
+    pt={l:x2-(D.left-B.left)-6-1.5,t:-7};
+  }
+  p.setAttribute('d',path);
+  if(anim&&TKPLUG){pl.style.transition='none';pl.style.left=TKPLUG.l+'px';pl.style.top=TKPLUG.t+'px';pl.getBoundingClientRect();pl.style.transition='';}
+  pl.style.left=pt.l+'px';pl.style.top=pt.t+'px';TKPLUG=pt;
+  if(anim){const len=p.getTotalLength();p.style.transition='none';p.style.strokeDasharray=len;p.style.strokeDashoffset=len;p.getBoundingClientRect();
+    p.style.transition='stroke-dashoffset .35s cubic-bezier(.3,.7,.2,1)';p.style.strokeDashoffset='0';TKANIM=Date.now();}
+  else if(Date.now()-TKANIM<450&&p.style.strokeDasharray&&p.style.strokeDasharray!=='none')p.style.strokeDasharray=p.getTotalLength();
+  else{p.style.transition='none';p.style.strokeDasharray='none';p.style.strokeDashoffset='0';}
+}
+(()=>{
+  const host=document.getElementById('tricks');
+  host.addEventListener('click',e=>{
+    const b=e.target.closest&&e.target.closest('[data-ttab]');
+    if(b){if(b.dataset.ttab!==TTAB){TTAB=b.dataset.ttab;try{STORE.setItem('gc-tricktab',TTAB);}catch(er){}renderTricks();}return;}
+    const x=e.target.closest&&e.target.closest('[data-tsec]');
+    if(x){if(TSEC[TTAB]!==x.dataset.tsec){TSEC[TTAB]=x.dataset.tsec;try{STORE.setItem('gc-tricksec',JSON.stringify(TSEC));}catch(er){}renderTricks();}}
+  });
+  host.addEventListener('scroll',e=>{if(e.target.classList&&e.target.classList.contains('tkrail'))tkCable(false);},true);
+  let raf=0;const upd=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;tkCable(false);});};
+  if(window.ResizeObserver)new ResizeObserver(upd).observe(host);
+  window.addEventListener('resize',upd);
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(upd);
+})();
 
 /* ════════ voicings panel ════════ */
 /* Agrupado por FORMA / zona del mástil (2026-10-09): abierto · raíz 6ª (forma E) · raíz 5ª (forma A) · raíz 4ª
@@ -3434,8 +3596,17 @@ function foldOpen(id,def){if(Object.prototype.hasOwnProperty.call(FOLDST,id))ret
 function foldSet(id,open){FOLDST[id]=open?1:0;try{STORE.setItem('gc-fold',JSON.stringify(FOLDST));}catch(e){}}
 document.querySelectorAll('details.fold[data-fold]').forEach(d=>{
   const id=d.dataset.fold;d.open=foldOpen(id,d.open);
-  d.addEventListener('toggle',()=>foldSet(id,d.open));
+  d.addEventListener('toggle',()=>{if(d._noSave){d._noSave=0;return;}foldSet(id,d.open);});
 });
+/* franja de arriba (≥1200, 2026-12-07): los trucos no se pliegan — no ahorraría alto (lo marca el círculo) y dejaría un
+   hueco; se abren sin cambiar lo que recuerdas para el móvil o la tableta en vertical */
+(()=>{
+  const mq=window.matchMedia('(min-width:1200px)'),d=document.querySelector('details.fold[data-fold="trucos"]');if(!d)return;
+  const fix=()=>{if(mq.matches&&!d.open){d._noSave=1;d.open=true;}};
+  d.querySelector('summary').addEventListener('click',e=>{if(mq.matches)e.preventDefault();});
+  if(mq.addEventListener)mq.addEventListener('change',fix);else if(mq.addListener)mq.addListener(fix);
+  fix();
+})();
 function vFam(v){const m=v._m;if(!m)return 'x';return m.fam!=='tri'&&m.z===0?'open':m.fam;}
 /* lo que la tensión añade o cambia respecto al acorde base: +7, +9, «4 en vez de 3»… */
 function vAdded(v,q){
@@ -8621,7 +8792,7 @@ function renderLegend(){
   const fn=['T','S','T','S','D','T','D'];
   const deg=['I','ii','iii','IV','V','vi','vii°'].map((d,i)=>'<span class="lgdeg"><b class="'+(i===5?'darktext':'')+'" style="background:'+GRADE_COLORS[i+1]+'">'+d+'</b>'+
     '<i style="background:'+FUNCS[fn[i]].col+'" title="'+esc(FUNCS[fn[i]].name+' · '+FUNCS[fn[i]].hint)+'">'+fn[i]+'</i></span>').join('');
-  const fkey=['T','S','D'].map(k=>'<span class="lgk"><i style="background:'+FUNCS[k].col+'">'+k+'</i>'+({T:TR('reposo','rest'),S:'movimiento',D:TR('tensión','tension')})[k]+'</span>').join('');
+  const fkey=['T','S','D'].map(k=>'<span class="lgk"><i style="background:'+FUNCS[k].col+'">'+k+'</i>'+({T:TR('reposo','rest'),S:TR('movimiento','motion'),D:TR('tensión','tension')})[k]+'</span>').join('');
   const dot=(r,t)=>'<span class="lgdot" title="'+esc(t)+'" style="background:'+(ROLE_COLORS[r]||'var(--line)')+'">'+r+'</span>';
   const dots=dot('1',TR('fundamental: da el nombre','root: gives the name'))+dot('3',TR('tercera mayor','major third'))+dot('♭3',TR('tercera menor: decide que es menor','minor third: makes it minor'))+dot('5','quinta')+
     dot('7',TR('séptima mayor','major seventh'))+dot('♭7',TR('séptima menor','minor seventh'))+'<span class="lgsep"></span>'+dot('9',TR('novena (= 2)','ninth (= 2)'))+dot('11',TR('oncena (= 4)','eleventh (= 4)'))+dot('13',TR('trecena (= 6)','thirteenth (= 6)'));
@@ -11146,7 +11317,7 @@ function normHeadH(){
    más de una el mismo día) y se copia a version.txt del repositorio (ver CLAUDE.md). En la app instalada (https)
    se compara con la publicada al abrir y al volver a la app: si hay otra, el número avisa y al tocarlo recarga
    (nunca con cambios sin guardar). Como archivo del PC (file://) solo muestra el número */
-const APP_VER='2026.12.07zc';
+const APP_VER='2026.12.07zd';
 (()=>{
   const el=document.getElementById('appver');if(!el)return;
   const web=location.protocol==='https:';
