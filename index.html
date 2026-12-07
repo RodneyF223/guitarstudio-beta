@@ -1526,6 +1526,7 @@
   .secctl.xopen{align-content:start} /* el ‹ no se estira cuando la fila crece */
   .secrow{transition:min-height .28s cubic-bezier(.2,.8,.2,1)}
   .secrow.xdrag{transition:none} /* mientras el dedo arrastra, el alto sigue al dedo */
+  #sections .secrow.xo{touch-action:none} /* abierta: un arrastre lento no se convierte en scroll */
   .secdrawer{position:absolute;top:0;left:100%;z-index:0;width:210px;height:100%;min-height:100%;display:grid;grid-template-columns:minmax(0,1fr);
     gap:5px;align-content:start;padding:8px;background:color-mix(in srgb, var(--wedge) 70%, var(--panel));visibility:hidden;box-sizing:border-box}
   .secrow.xclip{position:relative;overflow:hidden;overflow:clip;overflow-x:clip;overflow-y:visible} /* solo recorta a los lados: arriba y abajo nada cambia al cerrar (2026-12-07) */
@@ -4213,7 +4214,7 @@ function secSlideRow(row,on){
   box.addEventListener('pointerdown',e=>{
     if(e.pointerType==='mouse'||document.body.classList.contains('live'))return;
     const row=e.target.closest('.secrow');if(!row)return;
-    if(e.target.closest('.slot,input,textarea,select,.secnote,.lickfig,.secdrawer,.secgut button,.lnrep'))return;
+    if(e.target.closest('.secdrawer')||(!row.classList.contains('xo')&&e.target.closest('.slot,input,textarea,select,.secnote,.lickfig,.secgut button,.lnrep')))return;
     const si=+row.dataset.si;
     G={row,si,x:e.clientX,y:e.clientY,open:row.classList.contains('xo'),on:false,id:e.pointerId,dx:0};
   },{passive:true});
@@ -4248,7 +4249,12 @@ function secSlideRow(row,on){
     secCtlOpen(g.si,open);
   };
   box.addEventListener('pointerup',end);box.addEventListener('pointercancel',end);
-  box.addEventListener('click',e=>{if(eat){e.stopPropagation();e.preventDefault();eat=false;}},true);
+  box.addEventListener('click',e=>{
+    if(eat){e.stopPropagation();e.preventDefault();eat=false;return;}
+    /* 2026-12-07 (Rodney): con el menú abierto, un toque en la sección (no en el menú ni en ‹) la devuelve a su sitio */
+    const xr=e.target.closest&&e.target.closest('.secrow.xo');
+    if(xr&&!e.target.closest('.secdrawer,.secctl')){e.stopPropagation();e.preventDefault();secCtlOpen(+xr.dataset.si,false);}
+  },true);
 })();
 function closeLvPop(){document.querySelectorAll('.lvpop').forEach(el=>el.remove());document.querySelectorAll('.lvbtn.open').forEach(b=>b.classList.remove('open'));}
 function openLvPop(si,anchor){
@@ -9940,7 +9946,7 @@ document.getElementById('dlg').addEventListener('keydown',e=>{
   }
 });
 document.addEventListener('pointerdown',e=>{
-  if(XOPEN&&!(e.target.closest&&e.target.closest('.secctl.xopen,.secrow.xo .secdrawer,.colpop,.lvpop,#modal,#dlg')))secCtlOpen(-1);
+  if(XOPEN&&!(e.target.closest&&e.target.closest('.secctl.xopen,.secrow.xo,.colpop,.lvpop,#modal,#dlg')))secCtlOpen(-1); /* la fila abierta se cierra al SOLTAR (toque) o arrastrando: ver más abajo */
   if(document.querySelector('.colpop')&&!(e.target.closest&&e.target.closest('.colpop,[data-colorsec]')))closeColPop();
   if(document.querySelector('.durpop')&&!(e.target.closest&&e.target.closest('.durpop,.slot .mchip,.durchip')))closeDurPop();
   if(document.querySelector('.lvpop')&&!(e.target.closest&&e.target.closest('.lvpop,[data-lvsec]')))closeLvPop();
@@ -11105,7 +11111,7 @@ function normHeadH(){
    más de una el mismo día) y se copia a version.txt del repositorio (ver CLAUDE.md). En la app instalada (https)
    se compara con la publicada al abrir y al volver a la app: si hay otra, el número avisa y al tocarlo recarga
    (nunca con cambios sin guardar). Como archivo del PC (file://) solo muestra el número */
-const APP_VER='2026.12.07t';
+const APP_VER='2026.12.07u';
 (()=>{
   const el=document.getElementById('appver');if(!el)return;
   const web=location.protocol==='https:';
