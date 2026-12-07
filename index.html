@@ -1609,6 +1609,13 @@
   #livebar{position:fixed;bottom:0;left:0;right:0;z-index:75;display:none;flex-direction:column;gap:7px;
     padding:8px 12px 10px;background:var(--surf1);border-top:1.5px solid var(--line2);box-shadow:none}
   body.live #livebar{display:flex}
+  /* cambio de canción como páginas (2026-12-07) */
+  body.live{touch-action:pan-y pinch-zoom}
+  html.pgon,html.pgon body{overflow-x:hidden}
+  html.pgon{-webkit-user-select:none;user-select:none}
+  .pgghost{position:fixed;inset:0;z-index:72;overflow:hidden;background:var(--bg);pointer-events:none;will-change:transform;
+    box-shadow:0 0 0 1.5px var(--line2)}
+  .pgghost section.progress{margin-top:0}
   /* ── directo con dos módulos (2026-11-16, Rodney): «acordes» (la rejilla) y «letra». Juntos: rejilla 60 % · letra 40 %.
      Solo letra: la canción entera seguida, con la sección que suena marcada. Tamaño de letra por sección, sin cortar líneas. */
   /* 2026-11-16: sin «anclaje de scroll» — al final de la página (p. ej. en el manual) el navegador devolvía la pantalla
@@ -8940,25 +8947,7 @@ document.addEventListener('touchend',e=>{
     startRename(+nameEl.dataset.selsec);
   }else TAP={t:now,el:nameEl};
 },{passive:false});
-/* deslizar con el dedo en el directo = cambiar de canción (⇄) */
-let SW=null;
-document.addEventListener('touchstart',e=>{
-  if(!document.body.classList.contains('live')||e.touches.length!==1)return;
-  if(e.target.closest&&e.target.closest('#livebar,.tpop'))return;
-  SW={x:e.touches[0].clientX,y:e.touches[0].clientY,t:Date.now(),sx:window.scrollX,sy:window.scrollY};
-},{passive:true});
-document.addEventListener('touchend',e=>{
-  const sw=SW;SW=null;
-  if(!sw||!document.body.classList.contains('live'))return;
-  const t=e.changedTouches&&e.changedTouches[0];if(!t)return;
-  if(Date.now()-sw.t>600)return;                                   /* gesto rápido */
-  if(Math.abs(window.scrollX-sw.sx)>12||Math.abs(window.scrollY-sw.sy)>12)return; /* era un scroll */
-  const dx=t.clientX-sw.x,dy=t.clientY-sw.y;
-  if(Math.abs(dx)<70||Math.abs(dx)<2.2*Math.abs(dy))return;        /* horizontal de verdad */
-  liveNav(dx<0?1:-1);
-  try{STORE.setItem('gc-swiped','1');}catch(err){} /* gesto aprendido: la pista ya no hace falta */
-  hideSwipeHint();
-},{passive:true});
+/* deslizar con el dedo en el directo = cambiar de canción (⇄): ahora como páginas, ver «cambio de canción como páginas» */
 
 document.addEventListener('input',e=>{
   if(e.target.classList&&e.target.classList.contains('secnote')){
@@ -9495,8 +9484,8 @@ document.addEventListener('keydown',e=>{
   }
   /* pedales-teclado (pasadores de página Bluetooth) y teclado en el directo */
   if(document.body.classList.contains('live')&&!inField){
-    if(e.key==='PageDown'||e.key==='ArrowRight'){e.preventDefault();liveNav(1);return;}
-    if(e.key==='PageUp'||e.key==='ArrowLeft'){e.preventDefault();liveNav(-1);return;}
+    if(e.key==='PageDown'||e.key==='ArrowRight'){e.preventDefault();pgGo(1);return;}
+    if(e.key==='PageUp'||e.key==='ArrowLeft'){e.preventDefault();pgGo(-1);return;}
   }
   if(e.code==='Space'&&!inField){
     e.preventDefault();play.on?stopPlay():startPlay(null);
@@ -10222,6 +10211,106 @@ function liveNav(d){
   window.scrollTo({top:0});
   toast((i+1)+' / '+set.length+' · «'+e.name+'»');
 }
+/* ── cambio de canción como páginas (2026-12-07, Rodney) ──
+   «Que se deslice como si fueran páginas: así puedo deslizar un poco para ver el título de la que sigue sin pasarla».
+   · La pantalla sigue al dedo (o al ratón) y por el lado entra la canción vecina del set, tal cual se verá.
+   · Funciona también mientras suena: asomarse no para nada; solo al pasar de canción se para, como con ⏮ ⏭.
+   · Pasa de canción si se suelta pasada la MITAD de la pantalla; si no, vuelve a su sitio.
+   · ⏮ ⏭ y el pasapáginas también deslizan.
+   La vecina se pinta de verdad un momento (con su estado) y se copia; luego vuelve la canción actual. */
+const PG={ghost:null,d:0,busy:false,justDragged:false};
+function pgEls(){return [document.querySelector('section.progress'),document.getElementById('livelyr')].filter(Boolean);}
+function pgNeighbor(d){
+  const set=setSongs();if(set.length<2&&!(set.length===1&&set[0].id!==S.songId))return null;
+  let i=set.findIndex(x=>x.id===S.songId);i=i<0?(d>0?0:set.length-1):(i+d+set.length)%set.length;
+  return set[i];
+}
+function pgBuild(d){
+  const e=pgNeighbor(d);if(!e)return null;
+  const ly=document.getElementById('livelyr');
+  const keep={snap:JSON.stringify(snapshot()),id:S.songId,name:S.songName,sel:S.selChord,sy:window.scrollY,ly:ly?ly.scrollTop:0,
+    LL:{cur:LL.cur,line:LL.line,song:LL.song,y:LL.y,goal:LL.goal,nx:LL.nx}};
+  const g=document.createElement('div');g.className='pgghost';g.setAttribute('aria-hidden','true');
+  try{
+    applySnapshot(e);S.songId=e.id;S.songName=e.name;S.selChord=currentChords()[0];
+    syncControls();renderSections();
+    pgEls().forEach(el=>g.appendChild(el.cloneNode(true)));
+  }finally{
+    applySnapshot(JSON.parse(keep.snap));S.songId=keep.id;S.songName=keep.name;S.selChord=keep.sel;
+    Object.assign(LL,keep.LL); /* antes de pintar: que la letra no vuelva a su principio */
+    syncControls();renderSections();
+    window.scrollTo(0,keep.sy);
+    const l2=document.getElementById('livelyr');if(l2)l2.scrollTop=keep.ly;
+  }
+  g.querySelectorAll('.playing,.pdim').forEach(x=>x.classList.remove('playing','pdim'));
+  return g;
+}
+function pgSet(dx,ms){
+  const t=ms?'transform '+ms+'ms cubic-bezier(.22,.8,.24,1)':'none',W=window.innerWidth;
+  pgEls().forEach(el=>{el.style.transition=t;el.style.transform=dx?'translateX('+dx+'px)':'';});
+  if(PG.ghost){PG.ghost.style.transition=t;PG.ghost.style.transform='translateX('+((PG.d>0?W:-W)+dx)+'px)';}
+}
+function pgGhost(d){
+  if(PG.ghost&&PG.d===d)return true;
+  pgDrop();
+  const g=pgBuild(d);if(!g)return false;
+  PG.ghost=g;PG.d=d;document.body.appendChild(g);document.documentElement.classList.add('pgon');
+  pgSet(0,0);return true;
+}
+function pgDrop(){
+  if(PG.ghost){PG.ghost.remove();PG.ghost=null;}
+  pgEls().forEach(el=>{el.style.transition='';el.style.transform='';});
+  document.documentElement.classList.remove('pgon');
+}
+/* deslizar hasta el final y cambiar de canción de verdad (la copia y la canción nueva son iguales: no se nota el cambio) */
+function pgCommit(d){
+  if(PG.busy)return;PG.busy=true;
+  const W=window.innerWidth;
+  pgSet(d>0?-W:W,300);
+  setTimeout(()=>{
+    pgDrop();liveNav(d);PG.busy=false;
+    try{STORE.setItem('gc-swiped','1');}catch(err){}hideSwipeHint();
+  },310);
+}
+function pgGo(d){
+  if(PG.busy||!document.body.classList.contains('live'))return;
+  if(!pgGhost(d)){liveNav(d);return;}
+  requestAnimationFrame(()=>requestAnimationFrame(()=>pgCommit(d)));
+}
+(function(){
+  let D=null;
+  document.addEventListener('pointerdown',e=>{
+    if(!document.body.classList.contains('live')||PG.busy||(e.pointerType==='mouse'&&e.button!==0))return;
+    if(e.target.closest&&e.target.closest('#livebar,.tpop,#dlg,input,select,textarea'))return;
+    D={id:e.pointerId,x:e.clientX,y:e.clientY,mode:null,dx:0};
+  },true); /* en captura: que ningún elemento (fichas, diagramas) se quede el gesto */
+  document.addEventListener('pointermove',e=>{
+    if(!D||e.pointerId!==D.id)return;
+    const dx=e.clientX-D.x,dy=e.clientY-D.y;
+    if(!D.mode){
+      if(Math.abs(dx)<12&&Math.abs(dy)<12)return;
+      D.mode=Math.abs(dx)>Math.abs(dy)*1.3?'h':'v';
+      if(D.mode==='v'){D=null;return;}
+    }
+    e.preventDefault();
+    const d=dx<0?1:-1;
+    if(!PG.ghost||PG.d!==d){if(!pgGhost(d)){pgSet(dx*0.25,0);D.dx=dx;return;}} /* sin vecina: se resiste */
+    D.dx=dx;pgSet(dx,0);
+  },{passive:false,capture:true});
+  const up=e=>{
+    if(!D||e.pointerId!==D.id)return;
+    const d=D;D=null;
+    if(d.mode!=='h')return;
+    PG.justDragged=true;setTimeout(()=>{PG.justDragged=false;},80);
+    if(PG.ghost&&Math.abs(d.dx)>window.innerWidth/2&&e.type!=='pointercancel')pgCommit(d.dx<0?1:-1);
+    else{pgSet(0,260);setTimeout(()=>{if(!PG.busy)pgDrop();},280);}
+  };
+  document.addEventListener('pointerup',up,true);document.addEventListener('pointercancel',up,true);
+  /* en el directo las fichas no se arrastran (el arrastre nativo cancelaba el gesto de página) */
+  document.addEventListener('dragstart',e=>{if(document.body.classList.contains('live'))e.preventDefault();},true);
+  /* un arrastre no es un toque: que no abra ni pliegue la sección donde empezó */
+  document.addEventListener('click',e=>{if(PG.justDragged&&document.body.classList.contains('live')){e.stopPropagation();e.preventDefault();PG.justDragged=false;}},true);
+})();
 /* 2026-10-28: ⏮ ⏭ de la barra de arriba, en el estudio. Mismo orden que el directo (set activo o biblioteca),
    pero aquí sí pregunta si hay cambios sin guardar. Se queda en la misma zona de la página */
 function songNav(d){
@@ -10277,8 +10366,8 @@ function updateLiveBar(){
 }
 document.getElementById('livebtn').addEventListener('click',()=>guardChange(enterLive));
 document.getElementById('lexit').addEventListener('click',exitLive);
-document.getElementById('lprev').addEventListener('click',()=>liveNav(-1));
-document.getElementById('lnext').addEventListener('click',()=>liveNav(1));
+document.getElementById('lprev').addEventListener('click',()=>pgGo(-1));
+document.getElementById('lnext').addEventListener('click',()=>pgGo(1));
 /* ▶ del directo (2026-11-17, Rodney): «1 tap = suena 1 compás de count in · doble tap, dos compases, por si necesito
    más tiempo rápidamente». El primer toque arranca YA con un compás de cuenta (sin esperar a ver si hay otro); un
    segundo toque rápido (≤ 450 ms) mientras aún cuenta añade un compás más. Después, tocar = parar, como siempre. */
@@ -10874,7 +10963,7 @@ function normHeadH(){
    más de una el mismo día) y se copia a version.txt del repositorio (ver CLAUDE.md). En la app instalada (https)
    se compara con la publicada al abrir y al volver a la app: si hay otra, el número avisa y al tocarlo recarga
    (nunca con cambios sin guardar). Como archivo del PC (file://) solo muestra el número */
-const APP_VER='2026.12.07d';
+const APP_VER='2026.12.07e';
 (()=>{
   const el=document.getElementById('appver');if(!el)return;
   const web=location.protocol==='https:';
