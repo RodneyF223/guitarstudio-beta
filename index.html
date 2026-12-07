@@ -249,13 +249,6 @@
   .lyrow.pick.ok .lytag{color:#22a05a}
   .lylk.armed{border-style:solid;border-color:var(--ink);background:var(--ink);color:var(--panel)}
   .lytag.cancel{color:var(--ink)}
-  .lypickbar{position:sticky;top:calc(var(--tbh,62px) + var(--lyhh,0px));z-index:29;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:9px 16px;
-    background:var(--ink);color:var(--panel);font-size:14px;line-height:1.35}
-  .lypickbar[hidden]{display:none}
-  .lypickbar>span{flex:1;min-width:200px}
-  .lypickbar .ic{width:16px;height:16px;vertical-align:-3px;margin-right:6px}
-  .lypickbar i{font-style:normal;color:#5fd391;font-weight:700}
-  .lypickbar .sbtn{height:34px;background:var(--panel);color:var(--ink);border-color:var(--panel)}
   /* hilo hasta las demás filas con la misma letra (solo con una fila activa) */
   .lythr{position:absolute;right:4px;width:2px;background:var(--accent);pointer-events:none;z-index:3}
   .lydot{position:absolute;right:0;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:var(--accent);pointer-events:none;z-index:3}
@@ -2324,7 +2317,6 @@
     </span>
     <p class="lyhint" id="lyhint">Toca una sección para activarla y otra vez sobre el texto para escribir · lo que se repite (×N) se escribe una vez · la cadena enlaza o desvincula la letra de otras secciones</p>
   </div>
-  <div class="lypickbar" id="lypickbar" hidden></div>
   <div id="lybody"></div>
 </section>
 
@@ -6716,7 +6708,9 @@ function lyBox(si,p){const sec=S.sections[si];if(!sec)return null;if(!p)return s
    iguales si solo cambian cosas invisibles — espacios al final o repetidos, espacios duros, caracteres de anchura cero,
    saltos de línea de Windows, líneas en blanco al principio o al final, o la misma tilde escrita de otra forma (NFC/NFD). */
 function lyKey(t){return String(t||'').normalize('NFC').replace(/\r\n?/g,'\n').replace(/[\u00A0\u2000-\u200A\u202F\u205F\u3000\t]/g,' ')
-  .replace(/[\u200B-\u200D\u2060\uFEFF\u00AD]/g,'').split('\n').map(l=>l.replace(/ {2,}/g,' ').trim()).join('\n').replace(/\n{3,}/g,'\n\n').replace(/^\n+|\n+$/g,'');}
+  .replace(/[\u200B-\u200D\u2060\uFEFF\u00AD]/g,'')
+  .replace(/[\u2018\u2019\u201A\u201B\u00B4\u0060]/g,"'").replace(/[\u201C\u201D\u201E\u00AB\u00BB]/g,'"').replace(/[\u2010-\u2015\u2212]/g,'-').replace(/\u2026/g,'...')
+  .split('\n').map(l=>l.replace(/ {2,}/g,' ').trim()).filter(l=>l).join('\n');} /* las líneas en blanco no cuentan: solo separan */
 function lySame(a,b){return lyKey(a)===lyKey(b);}
 /* lo que se guarda al escribir: sin invisibles ni espacios al final de cada línea */
 function lyClean(t){return String(t||'').normalize('NFC').replace(/\r\n?/g,'\n').replace(/[\u00A0\u202F]/g,' ').replace(/[\u200B-\u200D\u2060\uFEFF\u00AD]/g,'')
@@ -6816,13 +6810,6 @@ function renderLyrics(){
   });
   if(!rows.length)h='<div class="lyrow"><div class="lyrbody"><div class="lyph">'+TR('La canción no tiene secciones.','The song has no sections.')+'</div></div></div>';
   body.innerHTML=h;
-  /* 2026-12-07 (Rodney): que se entienda que volver a tocar la cadena cancela el enlace */
-  const pb=document.getElementById('lypickbar');
-  if(pb){const src=LY.pick&&rows.find(z=>z.k===LY.pick);pb.hidden=!src;
-    const lh=document.querySelector('.lyhead');if(lh)document.documentElement.style.setProperty('--lyhh',lh.offsetHeight+'px');
-    pb.innerHTML=src?'<span>'+ICO('unlink')+TR('Enlazando la letra de <b>','Linking the lyrics of <b>')+esc(lyRowLabel(src))+'</b>'+
-      TR(': toca la sección con la que enlazarla. <i>Verde</i> = igual o vacía.',': tap the section to link it with. <i>Green</i> = same or empty.')+'</span>'+
-      '<button type="button" class="sbtn" data-lycanc="1">'+ICO('x')+TR(' Cancelar',' Cancel')+'</button>':'';}
   if(!document.getElementById('lymoreu'))document.body.insertAdjacentHTML('beforeend','<button type="button" class="lymore" id="lymoreu" hidden></button><button type="button" class="lymore" id="lymored" hidden></button>');
   lyThread();
 }
@@ -6914,16 +6901,28 @@ function lyLink(ka,kb){
   else lyAskKeep(A,B,ta,tb,go);
 }
 /* lo que cambia entre dos letras, palabra a palabra en cada línea */
+function lyWordDiff(x,y){
+  if(x==null)return [null,'<mark>'+esc(y)+'</mark>'];
+  if(y==null)return ['<mark>'+esc(x)+'</mark>',null];
+  const wx=x.split(/(\s+)/),wy=y.split(/(\s+)/);let s=0;while(s<wx.length&&s<wy.length&&wx[s]===wy[s])s++;
+  let e=0;while(e<wx.length-s&&e<wy.length-s&&wx[wx.length-1-e]===wy[wy.length-1-e])e++;
+  const mk=w=>{const mid=w.slice(s,w.length-e).join('');return esc(w.slice(0,s).join(''))+(mid?'<mark>'+esc(mid)+'</mark>':'')+esc(w.slice(w.length-e).join(''));};
+  return [mk(wx),mk(wy)];
+}
+/* lo que cambia entre dos letras: las líneas se alinean (una línea de más o de menos no marca todas las siguientes)
+   y en cada línea distinta se marca solo el tramo que cambia */
 function lyDiffHTML(a,b){
-  const A=lyKey(a).split('\n'),B=lyKey(b).split('\n'),n=Math.max(A.length,B.length),oa=[],ob=[];
-  for(let i=0;i<n;i++){const x=A[i],y=B[i];
-    if(x==null){ob.push('<mark>'+esc(y)+'</mark>');continue;}
-    if(y==null){oa.push('<mark>'+esc(x)+'</mark>');continue;}
-    if(x===y){oa.push(esc(x));ob.push(esc(y));continue;}
-    const wx=x.split(/(\s+)/),wy=y.split(/(\s+)/);let s=0;while(s<wx.length&&s<wy.length&&wx[s]===wy[s])s++;
-    let e=0;while(e<wx.length-s&&e<wy.length-s&&wx[wx.length-1-e]===wy[wy.length-1-e])e++;
-    const mk=w=>{const mid=w.slice(s,w.length-e).join('');return esc(w.slice(0,s).join(''))+(mid?'<mark>'+esc(mid)+'</mark>':'')+esc(w.slice(w.length-e).join(''));};
-    oa.push(mk(wx));ob.push(mk(wy));}
+  const A=lyKey(a).split('\n'),B=lyKey(b).split('\n'),n=A.length,m=B.length;
+  const L=[];for(let i=0;i<=n;i++)L.push(new Array(m+1).fill(0));
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i][j]=A[i]===B[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+  const oa=[],ob=[];let i=0,j=0,da=[],db=[];
+  const flush=()=>{const k=Math.max(da.length,db.length);for(let x=0;x<k;x++){const p=lyWordDiff(da[x],db[x]);if(p[0]!=null)oa.push(p[0]);if(p[1]!=null)ob.push(p[1]);}da=[];db=[];};
+  while(i<n||j<m){
+    if(i<n&&j<m&&A[i]===B[j]){flush();oa.push(esc(A[i]));ob.push(esc(B[j]));i++;j++;}
+    else if(j<m&&(i>=n||L[i][j+1]>=L[i+1][j])){db.push(B[j]);j++;}
+    else{da.push(A[i]);i++;}
+  }
+  flush();
   return [oa.join('\n'),ob.join('\n')];
 }
 function lyAskKeep(A,B,ta,tb,go){
@@ -6947,7 +6946,7 @@ function lyAskKeep(A,B,ta,tb,go){
       LY.pick=null;renderLyrics();toast(TR('Enlace cancelado','Link cancelled'));return;}
     if((t=q('[data-lyuse]'))&&row){lyLink(row.dataset.k,t.dataset.lyuse);return;}
     if((t=q('[data-lyunl]'))){lyUnlink(t.dataset.lyunl);return;}
-    if((t=q('[data-lylnk]'))){LY.pick=t.dataset.lylnk;renderLyrics();return;}
+    if((t=q('[data-lylnk]'))){LY.pick=t.dataset.lylnk;renderLyrics();toast(TR('Toca la sección con la que enlazar · la cadena otra vez cancela','Tap the section to link with · the chain again cancels'));return;}
     if(!row){if(LY.act){LY.act=null;renderLyrics();}return;}
     const k=row.dataset.k;
     if(LY.act!==k){LY.act=k;renderLyrics();return;} /* 1er toque: activa */
@@ -6955,7 +6954,6 @@ function lyAskKeep(A,B,ta,tb,go){
   });
   document.getElementById('lymoreu')||document.body.insertAdjacentHTML('beforeend','<button type="button" class="lymore" id="lymoreu" hidden></button><button type="button" class="lymore" id="lymored" hidden></button>');
   document.getElementById('lymoreu').addEventListener('click',()=>lyJumpThr(-1));
-  document.getElementById('lypickbar').addEventListener('click',e=>{if(e.target.closest('[data-lycanc]')&&LY.pick){LY.pick=null;renderLyrics();toast(TR('Enlace cancelado','Link cancelled'));}});
   document.getElementById('lymored').addEventListener('click',()=>lyJumpThr(1));
   window.addEventListener('scroll',()=>{if(LY.thr)lyMoreUpd();},{passive:true});
   window.addEventListener('resize',()=>{if(document.body.classList.contains('lyr'))lyThread();});
@@ -10876,7 +10874,7 @@ function normHeadH(){
    más de una el mismo día) y se copia a version.txt del repositorio (ver CLAUDE.md). En la app instalada (https)
    se compara con la publicada al abrir y al volver a la app: si hay otra, el número avisa y al tocarlo recarga
    (nunca con cambios sin guardar). Como archivo del PC (file://) solo muestra el número */
-const APP_VER='2026.12.07c';
+const APP_VER='2026.12.07d';
 (()=>{
   const el=document.getElementById('appver');if(!el)return;
   const web=location.protocol==='https:';
