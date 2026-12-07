@@ -247,6 +247,15 @@
   .lyrow.pick.same *{cursor:default}
   .lytag{font-family:var(--font-n);font-size:11px;font-weight:700;letter-spacing:.02em;color:var(--mut);text-align:center;line-height:1.1}
   .lyrow.pick.ok .lytag{color:#22a05a}
+  .lylk.armed{border-style:solid;border-color:var(--ink);background:var(--ink);color:var(--panel)}
+  .lytag.cancel{color:var(--ink)}
+  .lypickbar{position:sticky;top:calc(var(--tbh,62px) + var(--lyhh,0px));z-index:29;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:9px 16px;
+    background:var(--ink);color:var(--panel);font-size:14px;line-height:1.35}
+  .lypickbar[hidden]{display:none}
+  .lypickbar>span{flex:1;min-width:200px}
+  .lypickbar .ic{width:16px;height:16px;vertical-align:-3px;margin-right:6px}
+  .lypickbar i{font-style:normal;color:#5fd391;font-weight:700}
+  .lypickbar .sbtn{height:34px;background:var(--panel);color:var(--ink);border-color:var(--panel)}
   /* hilo hasta las demás filas con la misma letra (solo con una fila activa) */
   .lythr{position:absolute;right:4px;width:2px;background:var(--accent);pointer-events:none;z-index:3}
   .lydot{position:absolute;right:0;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:var(--accent);pointer-events:none;z-index:3}
@@ -2315,6 +2324,7 @@
     </span>
     <p class="lyhint" id="lyhint">Toca una sección para activarla y otra vez sobre el texto para escribir · lo que se repite (×N) se escribe una vez · la cadena enlaza o desvincula la letra de otras secciones</p>
   </div>
+  <div class="lypickbar" id="lypickbar" hidden></div>
   <div id="lybody"></div>
 </section>
 
@@ -6790,7 +6800,7 @@ function renderLyrics(){
     /* eligiendo con qué enlazar (2026-12-07): verde = igual o vacía (se enlaza sin preguntar); discontinua = distinta */
     let pk='',tag='';
     if(LY.pick){const src=rows.find(z=>z.k===LY.pick),sb=src&&lyBox(src.si,src.p);
-      if(LY.pick===r.k)tag=TR('esta','this');
+      if(LY.pick===r.k)tag='';
       else if(sb&&sb.lk===b.lk){pk=' pick same';tag=TR('enlazada','linked');}
       else if(sb&&(!lyKey(b.lyr)||!lyKey(sb.lyr)||lySame(b.lyr,sb.lyr))){pk=' pick ok';tag=!lyKey(b.lyr)?TR('vacía','empty'):lySame(b.lyr,sb.lyr)?TR('igual','same'):TR('con letra','has lyrics');}
       else{pk=' pick';tag=TR('distinta','different');}}
@@ -6799,12 +6809,20 @@ function renderLyrics(){
       '<div class="lyrname">'+esc(sec.name||'')+'</div>'+
       '<div class="lyrbody">'+lyBodyHTML(r,on)+'</div>'+
       '<div class="lyrc">'+(tag?'<span class="lytag">'+tag+'</span>':'')+(r.fold?'<span class="lyx">×'+r.P+'</span>':r.P>1?'<span class="lypn">'+(r.p+1)+TR('ª','')+'</span>':'')+
-        (on?(linked?'<button type="button" class="lylk" data-lyunl="'+r.k+TR('" title="Letra enlazada: cambia a la vez en todas sus copias. Toca para desvincularla">','" title="Linked lyrics: they change in every copy at once. Tap to unlink">')+ICO('link')+'</button>'
+        (LY.pick===r.k?'<button type="button" class="lylk armed" data-lycanc="1'+TR('" title="Cancelar el enlace">','" title="Cancel linking">')+ICO('unlink')+'</button><span class="lytag cancel">'+TR('cancelar','cancel')+'</span>':
+        on?(linked?'<button type="button" class="lylk" data-lyunl="'+r.k+TR('" title="Letra enlazada: cambia a la vez en todas sus copias. Toca para desvincularla">','" title="Linked lyrics: they change in every copy at once. Tap to unlink">')+ICO('link')+'</button>'
               :'<button type="button" class="lylk off" data-lylnk="'+r.k+TR('" title="Enlazar esta letra con la de otra sección">','" title="Link these lyrics with another section">')+ICO('unlink')+'</button>'):'')+
       '</div></div>';
   });
   if(!rows.length)h='<div class="lyrow"><div class="lyrbody"><div class="lyph">'+TR('La canción no tiene secciones.','The song has no sections.')+'</div></div></div>';
   body.innerHTML=h;
+  /* 2026-12-07 (Rodney): que se entienda que volver a tocar la cadena cancela el enlace */
+  const pb=document.getElementById('lypickbar');
+  if(pb){const src=LY.pick&&rows.find(z=>z.k===LY.pick);pb.hidden=!src;
+    const lh=document.querySelector('.lyhead');if(lh)document.documentElement.style.setProperty('--lyhh',lh.offsetHeight+'px');
+    pb.innerHTML=src?'<span>'+ICO('unlink')+TR('Enlazando la letra de <b>','Linking the lyrics of <b>')+esc(lyRowLabel(src))+'</b>'+
+      TR(': toca la sección con la que enlazarla. <i>Verde</i> = igual o vacía.',': tap the section to link it with. <i>Green</i> = same or empty.')+'</span>'+
+      '<button type="button" class="sbtn" data-lycanc="1">'+ICO('x')+TR(' Cancelar',' Cancel')+'</button>':'';}
   if(!document.getElementById('lymoreu'))document.body.insertAdjacentHTML('beforeend','<button type="button" class="lymore" id="lymoreu" hidden></button><button type="button" class="lymore" id="lymored" hidden></button>');
   lyThread();
 }
@@ -6925,11 +6943,11 @@ function lyAskKeep(A,B,ta,tb,go){
     if(q('textarea.lyin'))return;
     const row=q('.lyrow[data-k]');
     if(LY.pick){const src=LY.pick;
-      if(row&&row.dataset.k!==src){lyLink(src,row.dataset.k);return;}
+      if(row&&row.dataset.k!==src&&!q('[data-lycanc]')){lyLink(src,row.dataset.k);return;}
       LY.pick=null;renderLyrics();toast(TR('Enlace cancelado','Link cancelled'));return;}
     if((t=q('[data-lyuse]'))&&row){lyLink(row.dataset.k,t.dataset.lyuse);return;}
     if((t=q('[data-lyunl]'))){lyUnlink(t.dataset.lyunl);return;}
-    if((t=q('[data-lylnk]'))){LY.pick=t.dataset.lylnk;renderLyrics();toast(TR('Toca la sección con la que quieres enlazar esta letra','Tap the section to link these lyrics with'));return;}
+    if((t=q('[data-lylnk]'))){LY.pick=t.dataset.lylnk;renderLyrics();return;}
     if(!row){if(LY.act){LY.act=null;renderLyrics();}return;}
     const k=row.dataset.k;
     if(LY.act!==k){LY.act=k;renderLyrics();return;} /* 1er toque: activa */
@@ -6937,6 +6955,7 @@ function lyAskKeep(A,B,ta,tb,go){
   });
   document.getElementById('lymoreu')||document.body.insertAdjacentHTML('beforeend','<button type="button" class="lymore" id="lymoreu" hidden></button><button type="button" class="lymore" id="lymored" hidden></button>');
   document.getElementById('lymoreu').addEventListener('click',()=>lyJumpThr(-1));
+  document.getElementById('lypickbar').addEventListener('click',e=>{if(e.target.closest('[data-lycanc]')&&LY.pick){LY.pick=null;renderLyrics();toast(TR('Enlace cancelado','Link cancelled'));}});
   document.getElementById('lymored').addEventListener('click',()=>lyJumpThr(1));
   window.addEventListener('scroll',()=>{if(LY.thr)lyMoreUpd();},{passive:true});
   window.addEventListener('resize',()=>{if(document.body.classList.contains('lyr'))lyThread();});
@@ -10857,7 +10876,7 @@ function normHeadH(){
    más de una el mismo día) y se copia a version.txt del repositorio (ver CLAUDE.md). En la app instalada (https)
    se compara con la publicada al abrir y al volver a la app: si hay otra, el número avisa y al tocarlo recarga
    (nunca con cambios sin guardar). Como archivo del PC (file://) solo muestra el número */
-const APP_VER='2026.12.07b';
+const APP_VER='2026.12.07c';
 (()=>{
   const el=document.getElementById('appver');if(!el)return;
   const web=location.protocol==='https:';
