@@ -10229,23 +10229,19 @@ document.getElementById('livelyr').addEventListener('scroll',()=>{if(!play.on&&L
    el acorde se añade con el + de la ficha, el boom espera a que bajes y salta cuando la ficha aparece. */
 const BOOMQ=new Map(); /* ficha (objeto) → hora en que se añadió */
 let BOOMIO=null;
-/* ── pista: las secciones se deslizan un poco al abrir una canción (2026-12-07, Rodney) ──
+/* ── pista: las secciones se deslizan un poco (2026-12-07, Rodney) ──
    «Para recordar que se pueden mover y ver el menú de atrás». Corta y rápida, solo en el estudio y solo las filas que se
-   ven. No siempre: mientras el menú de detrás se haya abierto menos de 3 veces, o si lleva 14 días sin abrirse
-   (se ha olvidado); y como mucho una vez al día. */
-function drwState(){let d=null;try{d=JSON.parse(STORE.getItem('gc-drw')||'null');}catch(e){}return d&&typeof d==='object'?d:{n:0,last:0,day:''};}
+   ven. UNA VEZ cada vez que se abre la app: al bajar por primera vez a las secciones de la canción. Si la app se queda
+   abierta en segundo plano (tableta), volver a ella tras más de 30 min cuenta como abrirla otra vez. */
+function drwState(){let d=null;try{d=JSON.parse(STORE.getItem('gc-drw')||'null');}catch(e){}return d&&typeof d==='object'?d:{n:0,last:0};}
 function drwSave(d){try{STORE.setItem('gc-drw',JSON.stringify(d));}catch(e){}}
 function drwUsed(){const d=drwState();d.n=(d.n||0)+1;d.last=Date.now();drwSave(d);}
-let DRWKEY=null,DRWPEND=false;
-function drwHint(){
-  const c=document.body.classList;if(c.contains('live')||c.contains('lyr'))return;
-  const k=(S.songId==null?'':S.songId)+'|'+(S.songName||'');
-  if(k===DRWKEY){drwTry();return;}
-  DRWKEY=k;
-  const d=drwState(),today=new Date().toISOString().slice(0,10);
-  DRWPEND=!(d.day===today||((d.n||0)>=3&&Date.now()-(d.last||0)<14*864e5));
-  setTimeout(drwTry,350);
-}
+let DRWPEND=true,DRWHID=0;
+function drwHint(){setTimeout(drwTry,350);}
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)DRWHID=Date.now();
+  else if(DRWHID&&Date.now()-DRWHID>30*60*1000){DRWPEND=true;setTimeout(drwTry,350);}
+});
 /* se hace cuando las secciones están a la vista (si la canción se abre con la página arriba, al bajar a ellas) */
 function drwTry(){
   const c=document.body.classList;
@@ -10255,7 +10251,6 @@ function drwTry(){
   const rows=[...document.querySelectorAll('#sections .secrow')].filter(r=>{const b=r.getBoundingClientRect(),vis=Math.min(b.bottom,bot)-Math.max(b.top,top);return vis>Math.min(60,b.height*0.5);});
   if(!rows.length)return;
   DRWPEND=false;
-  const d=drwState();d.day=new Date().toISOString().slice(0,10);drwSave(d);
   rows.forEach((r,i)=>{
     r.style.setProperty('--hd',(i*55)+'ms');r.classList.add('xclip','xhint');
     setTimeout(()=>{r.classList.remove('xhint');if(!r.classList.contains('xo'))r.classList.remove('xclip');},i*55+480);
@@ -11093,7 +11088,7 @@ function normHeadH(){
    más de una el mismo día) y se copia a version.txt del repositorio (ver CLAUDE.md). En la app instalada (https)
    se compara con la publicada al abrir y al volver a la app: si hay otra, el número avisa y al tocarlo recarga
    (nunca con cambios sin guardar). Como archivo del PC (file://) solo muestra el número */
-const APP_VER='2026.12.07o';
+const APP_VER='2026.12.07p';
 (()=>{
   const el=document.getElementById('appver');if(!el)return;
   const web=location.protocol==='https:';
