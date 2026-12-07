@@ -5998,6 +5998,7 @@ function stepSpb(pos){
   return sg?f/Math.max(0.25,sg.end-sg.start):60/S.tempo;
 }
 function startPlay(scopeSi,opt){
+  play.pendingSeek=0;
   ac();if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});
   advHalt(); /* la reproducción manda: la pantalla la sigue ella */
   stopDemo(); /* la muestra de batería y la canción no suenan a la vez */
@@ -6037,7 +6038,9 @@ function stopPlay(){
 function tick(){
   while(play.on&&play.nextT<AC.currentTime+0.12){
     const spb=60/S.tempo,mute=liveMute();
-    if(play.beat<play.countIn){if(!mute)metroClick(play.nextT,play.beat%S.ts===0,spb,1);liveBeat(play.nextT,play.beat%S.ts,play.countIn-play.beat);play.nextT+=spb;play.beat++;continue;} /* cuenta de entrada */
+    if(play.beat<play.countIn){if(!mute)metroClick(play.nextT,play.beat%S.ts===0,spb,1);liveBeat(play.nextT,play.beat%S.ts,play.countIn-play.beat);play.nextT+=spb;play.beat++;
+      if(play.beat===play.countIn&&play.pendingSeek){play.beat+=play.pendingSeek;play.pendingSeek=0;} /* tras la cuenta, a la sección tocada en la tira */
+      continue;} /* cuenta de entrada */
     const G=playGrid(),g=G.steps[play.beat-play.countIn];
     if(g){const sp=stepSpb(g.pos);scheduleBeat(g,play.nextT,sp);play.tq.push({t:play.nextT,pos:g.pos,len:g.len,spb:sp});if(play.tq.length>64)play.tq.splice(0,32);play.nextT+=g.len*sp;}else play.nextT+=spb;
     play.beat++;
@@ -6279,7 +6282,15 @@ document.getElementById('livestrip').addEventListener('click',e=>{
   liveFollow(mp?mp.t:sg.si,true);
   if(play.on&&play.scope==null){if(play.beat<play.countIn)play.beat=play.countIn;playSeek(sg.start);return;}
   llJump(sg.si,sg.p);
-  if(advMode()&&document.body.classList.contains('live')){startPlay(null,{auto:true});play.beat=play.countIn;playSeek(sg.start);}
+  if(!document.body.classList.contains('live'))return;
+  if(advMode()){startPlay(null,{auto:true});play.beat=play.countIn;playSeek(sg.start);return;}
+  /* 2026-12-07 (Rodney): «si se selecciona una sección en la barra, la canción debe ir ahí y reproducirse».
+     Sonando una sección suelta: la canción entera desde ahí, sin cortar con cuenta. Parada: un compás de cuenta
+     (como el ▶ del directo) y arranca en esa sección. */
+  if(play.on){startPlay(null);play.beat=play.countIn;playSeek(sg.start);return;}
+  startPlay(null);if(!play.on)return;
+  const st=playGrid().steps;let i=st.findIndex(x=>x.pos>=sg.start-1e-6);if(i<0)i=0;
+  play.pendingSeek=i;
 });
 /* ── tira de progreso del directo ─────────────────── */
 let LSTRIP=[];
@@ -10963,7 +10974,7 @@ function normHeadH(){
    más de una el mismo día) y se copia a version.txt del repositorio (ver CLAUDE.md). En la app instalada (https)
    se compara con la publicada al abrir y al volver a la app: si hay otra, el número avisa y al tocarlo recarga
    (nunca con cambios sin guardar). Como archivo del PC (file://) solo muestra el número */
-const APP_VER='2026.12.07e';
+const APP_VER='2026.12.07f';
 (()=>{
   const el=document.getElementById('appver');if(!el)return;
   const web=location.protocol==='https:';
