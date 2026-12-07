@@ -6277,7 +6277,12 @@ function playSeek(beat){
 }
 document.getElementById('livestrip').addEventListener('click',e=>{
   const el=e.target.closest('.lss');if(!el)return;
-  const sg=LSTRIP[+el.dataset.i];if(!sg)return;
+  const sg0=LSTRIP[+el.dataset.i];if(!sg0)return;
+  /* 2026-12-07 (Rodney): en un tramo ×N, tocar la parte de la 2ª vuelta lleva a la 2ª vuelta, no al principio */
+  const sg=Object.assign({},sg0),n=+el.dataset.n||1;
+  if(n>1){const r=el.getBoundingClientRect(),k=Math.max(0,Math.min(n-1,Math.floor((e.clientX-r.left)/Math.max(1,r.width)*n)));
+    if(k>0){const ev=buildTimeline(null).evs.find(x=>x.si===sg0.si&&x.start>=sg0.start-1e-6&&x.start<sg0.end-1e-6&&(x.rp||0)===k);
+      if(ev){sg.start=ev.start;sg.p=lyEvPass(ev);}}}
   const mp=liveMap()[sg.si];
   liveFollow(mp?mp.t:sg.si,true);
   if(play.on&&play.scope==null){if(play.beat<play.countIn)play.beat=play.countIn;playSeek(sg.start);return;}
@@ -10974,7 +10979,7 @@ function normHeadH(){
    más de una el mismo día) y se copia a version.txt del repositorio (ver CLAUDE.md). En la app instalada (https)
    se compara con la publicada al abrir y al volver a la app: si hay otra, el número avisa y al tocarlo recarga
    (nunca con cambios sin guardar). Como archivo del PC (file://) solo muestra el número */
-const APP_VER='2026.12.07g';
+const APP_VER='2026.12.07h';
 (()=>{
   const el=document.getElementById('appver');if(!el)return;
   const web=location.protocol==='https:';
