@@ -3680,9 +3680,10 @@ function vMapHTML(fams){
       '<text x="'+(fx(n)+CW/2)+'" y="12" font-size="11.5" fill="var(--mut)" text-anchor="middle"'+mono+'>'+n+'</text>';});
   for(let n=1;n<=VMAX;n++)s+='<line x1="'+fx2(n)+'" y1="'+(TOP-3)+'" x2="'+fx2(n)+'" y2="'+H+'" stroke="var(--line)" stroke-width="1"/>';
   s+='<rect x="'+(NUT-2.5)+'" y="'+(TOP-3)+'" width="3" height="'+(H-TOP+3)+'" fill="var(--ink)"/>';
-  L.forEach((f,j)=>{const y=TOP+j*(LH+GP),x1=fx(f.lo)+1,x2=fx2(f.hi)-1;
-    s+='<g class="vmapbar" data-vjump="'+f.k+TR('"><title>Ir a ','"><title>Go to ')+esc(f.t+(f.sh||''))+'</title><rect x="'+x1+'" y="'+y+'" width="'+Math.max(x2-x1,20)+'" height="'+LH+'" fill="var(--ink)"/>'+
-      '<text x="'+(x1+6)+'" y="'+(y+13.6)+'" font-size="12" font-weight="700" fill="var(--panel)"'+mono+'>'+f.n+' · '+esc(f.bar)+'</text></g>';});
+  L.forEach((f,j)=>{const y=TOP+j*(LH+GP),tw=String(f.bar).length*7.3+12; /* la barra nunca más corta que su nombre */
+    const bw=Math.max(fx2(f.hi)-1-(fx(f.lo)+1),tw,20),x1=Math.min(fx(f.lo)+1,W-bw-1);
+    s+='<g class="vmapbar" data-vjump="'+f.k+TR('"><title>Ir a ','"><title>Go to ')+esc(f.t+(f.sh||''))+'</title><rect x="'+x1+'" y="'+y+'" width="'+bw+'" height="'+LH+'" fill="var(--ink)"/>'+
+      '<text x="'+(x1+6)+'" y="'+(y+13.6)+'" font-size="12" font-weight="700" fill="var(--panel)"'+mono+'>'+esc(f.bar)+'</text></g>';}); /* 2026-12-08 (Rodney): sin el «1 ·» del apartado: todas las formas son del 1 y cortaba el texto */
   return s+'</svg>';
 }
 /* Sistema CAGED: las 5 formas abiertas (C·A·G·E·D) como plantillas movibles. [cuerda de la raíz, trastes respecto a
@@ -11712,7 +11713,7 @@ function normHeadH(){
    más de una el mismo día) y se copia a version.txt del repositorio (ver CLAUDE.md). En la app instalada (https)
    se compara con la publicada al abrir y al volver a la app: si hay otra, el número avisa y al tocarlo recarga
    (nunca con cambios sin guardar). Como archivo del PC (file://) solo muestra el número */
-const APP_VER='2026.12.08';
+const APP_VER='2026.12.08b';
 (()=>{
   const el=document.getElementById('appver');if(!el)return;
   const web=location.protocol==='https:';
