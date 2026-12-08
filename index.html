@@ -275,6 +275,41 @@
   .lyrdlg textarea{display:block;width:100%;min-height:260px;padding:10px 12px;border:1.5px solid var(--line2);border-radius:2px;background:var(--panel);color:var(--ink);
     font-family:var(--font-n);font-size:14.5px;line-height:1.5;resize:vertical}
   .modal.lyrdlg{max-width:620px;width:calc(100vw - 32px)}
+  /* pegar canción (2026-12-08): el texto pegado con los acordes y los encabezados en color mientras se escribe.
+     El color va en una capa debajo del cuadro de texto (letra transparente encima): misma fuente, mismo sitio */
+  .modal.psdlg{max-width:720px;width:calc(100vw - 32px)}
+  .psed{position:relative;border:1.5px solid var(--line2);border-radius:2px;background:var(--panel);height:min(42vh,420px);min-height:190px}
+  .psed:focus-within{border-color:var(--ink)}
+  .psed textarea,.psed pre{position:absolute;inset:0;margin:0;padding:10px 12px;border:0;border-radius:0;font-family:var(--font-n);font-size:14px;line-height:1.5;
+    font-weight:400;letter-spacing:0;word-spacing:0;tab-size:4;white-space:pre;overflow:auto;box-sizing:border-box;width:100%;height:100%}
+  .psed pre{overflow:hidden;color:var(--ink);pointer-events:none;padding-bottom:40px;padding-right:40px}
+  .psed textarea{background:transparent;color:transparent;caret-color:var(--ink);resize:none;outline:none;-webkit-text-fill-color:transparent}
+  .psed textarea::placeholder{color:var(--mut);-webkit-text-fill-color:var(--mut)}
+  .psed textarea::selection{background:color-mix(in srgb,var(--play) 32%,transparent)}
+  .psed .c{color:var(--play)}
+  .psed .h{color:var(--mut)}
+  .psed .x{background:var(--accent);color:#fff}
+  .psed .u{color:var(--accent);text-decoration:underline wavy var(--accent);text-underline-offset:3px}
+  .psed .m{color:var(--mut)}
+  .psed .s{color:var(--mut);opacity:.55}
+  .psres{margin:12px 0 2px;border-top:1.5px solid var(--line);padding-top:6px}
+  .psres .drow,.psdlg #psnamerow{align-items:flex-start;margin:7px 0}
+  .psres .dlab,.psdlg #psnamerow .dlab{padding-top:4px}
+  .psdlg #psnamerow .dlab{padding-top:8px}
+  .psres .psv{flex:1;min-width:0;line-height:1.45}
+  .psres .pschips{display:flex;flex-wrap:wrap;gap:5px}
+  .pschip{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;font-weight:800;font-size:13.5px;
+    background:color-mix(in srgb,var(--secc,var(--mut)) 28%,var(--panel));border-left:5px solid var(--secc,var(--line2))}
+  .pschip i{font-style:normal;background:var(--accent);color:#fff;padding:1px 5px;font-size:11.5px;font-family:var(--font-n)}
+  .psres .psnote{display:block;color:var(--mut2);font-size:12.5px;margin-top:3px}
+  .psres .pswarn{color:var(--accent);font-weight:600}
+  .psres .psempty{margin:6px 0;color:var(--mut2);font-size:13.5px}
+  .psopt{display:flex;gap:8px;margin:12px 0 6px;flex-wrap:wrap}
+  .psopt label{flex:1 1 220px;display:flex;align-items:center;gap:8px;border:1.5px solid var(--line2);padding:9px 10px;font-size:14px;font-weight:600;cursor:pointer;min-height:44px}
+  .psopt label.on{border-color:var(--ink);box-shadow:3px 3px 0 0 var(--accent)}
+  .psopt label.off{opacity:.45;cursor:default}
+  .psopt input{accent-color:var(--ink);margin:0;flex:none}
+  .modal p.pshint{margin:0 0 12px;font-size:13px;color:var(--mut2);min-height:1em}
   .topbar .sbtn{height:34px;padding-top:0;padding-bottom:0}
   /* tableta (Galaxy Tab S8+ en vertical ≈ 876 px): la barra superior cabe en UNA línea */
   @media (max-width:1180px){.brand small{display:none}.keychip .klab{display:none}}
@@ -2432,7 +2467,7 @@
       <button class="sbtn" id="lyminus" title="Letra más pequeña">A−</button>
       <button class="sbtn" id="lyplus" title="Letra más grande">A+</button>
       <button class="sbtn" id="lytp" title="Transponer toda la canción y poner cejilla"><i data-ic="arrow-down-up"></i><span class="blab"> transponer</span></button>
-      <button class="sbtn" id="lypaste" title="Pegar la letra entera y repartirla por las secciones de la canción"><i data-ic="clipboard"></i><span class="blab"> pegar letra…</span></button>
+      <button class="sbtn" id="lypaste" title="Pegar una canción con acordes (encima de la letra o ChordPro) para crearla, o solo la letra para repartirla por las secciones"><i data-ic="clipboard"></i><span class="blab"> pegar canción…</span></button>
     </span>
     <p class="lyhint" id="lyhint">Toca una sección para activarla y otra vez sobre el texto para escribir · lo que se repite (×N) se escribe una vez · la cadena enlaza o desvincula la letra de otras secciones</p>
   </div>
@@ -2605,7 +2640,7 @@ const STORE=(()=>{
 const LANG=(()=>{let v=null;try{v=STORE.getItem('gc-lang');}catch(e){}
   if(v!=='es'&&v!=='en')v=/^(es|ca|gl|eu)\b/i.test(navigator.language||'es')?'es':'en';return v;})();
 function TR(es,en){return LANG==='en'?en:es;}
-const I18N_HTML={"reproducción en el directo": "playback in live mode", "al pulsar ▶": "when you press ▶", "reproducción automática · al tempo": "automatic playback · at tempo", "reproducción automática · 10 s por sección": "automatic playback · 10 s per section", "reproducción automática · 15 s por sección": "automatic playback · 15 s per section", "reproducción automática · 20 s por sección": "automatic playback · 20 s per section", "reproducción automática · 30 s por sección": "automatic playback · 30 s per section", "reproducción automática · 45 s por sección": "automatic playback · 45 s per section", "reproducción automática · 60 s por sección": "automatic playback · 60 s per section", "En el modo directo la canción se reproduce SIN SONIDO: se iluminan los acordes, la pantalla baja y la letra sube al ritmo de la canción. «Al pulsar ▶»: empieza cuando lo tocas. «Reproducción automática»: empieza sola en cuanto la canción sale en pantalla (con la cuenta de entrada, si está puesta); «al tempo» usa el tempo de la canción y «N s por sección» da ese tiempo a cada vuelta de cada sección. Si se adelanta o se atrasa, toca en la tira de abajo la sección que suena y sigue desde ahí.": "In live mode the song plays WITHOUT SOUND: chords light up, the screen scrolls and the lyrics move up in time with the song. “When you press ▶”: it starts when you tap it. “Automatic playback”: it starts by itself as soon as the song appears (with the count-in, if it is on); “at tempo” uses the song's tempo and “N s per section” gives that time to each pass of each section. If it runs ahead or behind, tap the section that is sounding on the strip below and it carries on from there.","Canción anterior del set":"Previous song in the set","Canción anterior":"Previous song","Mis canciones: sets, carpetas, archivo":"My songs: sets, folders, file","Canción siguiente del set":"Next song in the set","Canción siguiente":"Next song","Guardar la canción actual (Ctrl+S)":"Save the current song (Ctrl+S)","Modo letra: la letra de la canción por secciones, con los acordes encima":"Lyrics mode: the song's lyrics by section, with the chords above","Modo directo: pantalla de escenario con botones grandes (también responde a pasapáginas Bluetooth y al teclado)":"Live mode: stage screen with big buttons (also responds to Bluetooth page-turners and the keyboard)","Canciones":"Songs","Cerrar (Esc)":"Close (Esc)","Nueva canción, set o carpeta":"New song, set or folder","Importar y exportar (.json) · imágenes del set":"Import and export (.json) · set images","Marcar canciones para moverlas, añadirlas a un set, duplicarlas, exportarlas o borrarlas · doble clic en un nombre = renombrar":"Check songs to move them, add them to a set, duplicate, export or delete them · double-click a name = rename","Salir (Esc)":"Exit (Esc)","La última nota que tocaste en el mástil":"The last note you played on the neck","Muestra solo las notas de una escala desde la tónica":"Shows only the notes of a scale from the tonic","modos":"modes","Resalta las notas de un acorde (su arpegio) y apaga las demás. «el que suena» lo sigue mientras reproduces la canción":"Highlights the notes of a chord (its arpeggio) and dims the rest. “the one sounding” follows it while the song plays","Cejilla: los acordes y los diagramas se cuentan desde ella. Toca para transponer o moverla":"Capo: chords and diagrams count from it. Tap to transpose or move it","Ocultar o mostrar los diagramas de acordes (vista compacta: solo nombre y grado)":"Hide or show the chord diagrams (compact view: just name and degree)","Transponer toda la canción (acordes, voicings y licks) y poner cejilla":"Transpose the whole song (chords, voicings and licks) and set a capo","transponer":"transpose","Coro, Verso, Solo…":"Chorus, Verse, Solo…","Agregar sección":"Add section","Ver u ocultar los acordes sobre la letra":"Show or hide the chords above the lyrics","Letra más pequeña":"Smaller text","Letra más grande":"Larger text","Transponer toda la canción y poner cejilla":"Transpose the whole song and set a capo","Pegar la letra entera y repartirla por las secciones de la canción":"Paste the whole lyrics and spread them over the song's sections","Capítulos del manual":"Manual chapters","Tempo, compás, batería y opciones de reproducción":"Tempo, time signature, drums and playback options","Cerrar":"Close","5 bpm menos":"5 bpm less","5 bpm más":"5 bpm more","Haz clic al ritmo para fijar el tempo":"Click in time to set the tempo","Estilo de batería de esta canción (se guarda con ella)":"Drum style of this song (saved with it)","Escucha el estilo elegido: un compás de cada nivel — 1 suave · 2 verso · 3 estribillo · 4 clímax — y luego el redoble y el final":"Hear the chosen style: one bar of each level — 1 soft · 2 verse · 3 chorus · 4 climax — and then the fill and the ending","Qué toca el bajo de esta canción (se guarda con ella). Siempre ataca al entrar cada acorde":"What the bass plays in this song (saved with it). It always hits when each chord comes in","Metrónomo":"Metronome","6/8: dos pulsos por compás, cada uno dividido en tres":"6/8: two pulses per bar, each split in three","12/8: cuatro pulsos por compás, cada uno dividido en tres (blues lento, shuffle)":"12/8: four pulses per bar, each split in three (slow blues, shuffle)","En 6/8 y 12/8 el tempo cuenta los pulsos (2 o 4 por compás), no cada corchea":"In 6/8 and 12/8 the tempo counts the pulses (2 or 4 per bar), not each eighth note","Activa o desactiva la batería":"Turn the drums on or off","Activa o desactiva la guitarra: apágala para tocar tú los acordes con la batería y el bajo (la canción sigue iluminándose y avanzando)":"Turn the guitar on or off: switch it off to play the chords yourself over the drums and bass (the song keeps lighting up and moving on)","Volumen y mezcla de metrónomo, batería, bajo y guitarra":"Volume and mix of metronome, drums, bass and guitar","Ajustes: sonido de la guitarra, tema, resaltado, avance del directo e idioma":"Settings: guitar sound, theme, highlighting, live auto-advance and language","Ajustes":"Settings","sonido de la guitarra":"guitar sound","Activa o desactiva el bajo: toca la fundamental de cada acorde (o su bajo, en acordes tipo D/F♯)":"Turn the bass on or off: it plays the root of each chord (or its bass note, in chords like D/F♯)","Deshacer el último cambio (Ctrl+Z)":"Undo the last change (Ctrl+Z)","Rehacer lo deshecho (Ctrl+Y)":"Redo (Ctrl+Y)","Ajustes: volumen, mezcla, sonido de la guitarra, tema, resaltado y avance del directo":"Settings: volume, mix, guitar sound, theme, highlighting and live auto-advance","Silenciado":"Muted","Volumen general":"Master volume","Silenciar / restablecer el volumen":"Mute / restore the volume","Volumen de la guitarra (acordes)":"Guitar volume (chords)","Volumen de la batería":"Drum volume","Volumen del bajo":"Bass volume","Volumen del metrónomo":"Metronome volume","Velocidad del rasgueo: izquierda = todas las cuerdas a la vez (plaqué), derecha = rasgueo lento":"Strum speed: left = all strings at once, right = slow strum","Caída máxima del rasgueo inicial de cada acorde: izquierda = corto y seco, derecha = largo. Los tiempos siguientes del acorde van en palm mute":"Maximum decay of each chord's first strum: left = short and dry, right = long. The following beats of the chord are palm-muted","Sonido de la guitarra — «cuerda»: cada nota se calcula como una cuerda pulsada, más real · «clásico»: el sonido de siempre (dos osciladores). De este aparato":"Guitar sound — “string”: each note is computed as a plucked string, more realistic · “classic”: the original sound (two oscillators). For this device","Sonido de la guitarra":"Guitar sound","Ambiente: un poco de reverberación de sala para la guitarra y la batería. A la izquierda del todo, apagado. De este aparato":"Room: a little room reverb for guitar and drums. All the way left, off. For this device","Tema":"Theme","Según el sistema":"Follow the system","Tema claro":"Light theme","Tema oscuro":"Dark theme","Qué se ilumina mientras suena: cada acorde, o solo la sección entera — en directo, si la banda no va clavada al clic, la sección es más fiable que el acorde exacto":"What lights up during playback: each chord, or just the whole section — live, if the band isn't locked to the click, the section is more reliable than the exact chord","Resaltar al reproducir":"Highlight during playback","En el modo directo, aunque NO le des a reproducir, la pantalla va bajando sola, sección a sección, desde que la canción sale en pantalla. «Al tempo» usa los compases y las repeticiones de cada sección con el tempo de la canción; «cada N s» da el mismo tiempo a cada vuelta de cada sección. Si se adelanta o se atrasa, toca la sección que suena en la tira de abajo y sigue desde ahí.":"In live mode, even if you DON'T press play, the screen scrolls down by itself, section by section, from the moment the song appears. “At tempo” uses each section's bars and repeats with the song's tempo; “every N s” gives the same time to each pass of each section. If it runs ahead or behind, tap the section that is sounding on the strip below and it continues from there.","Reglas palabra → color para pintar de golpe las secciones de tus canciones":"Word → colour rules to paint the sections of your songs in one go","Abrir el manual de GuitarStudio":"Open the GuitarStudio manual","manual":"manual","Volver al estudio":"Back to the studio","Acordes: la rejilla de la canción. Se guarda con cada canción":"Chords: the song grid. Saved with each song","Letra: la letra de la sección que suena. Se guarda con cada canción":"Lyrics: the lyrics of the section that is sounding. Saved with each song","Letra":"Lyrics","Reproducir / parar":"Play / stop","Vista simple / diagramas":"Simple view / diagrams","Ver también las secciones ocultas":"Also show the hidden sections","compón · ensaya · toca":"compose · rehearse · play","Sin título":"Untitled","Guardar":"Save","letra":"lyrics","directo":"live","BIBLIOTECA":"LIBRARY","Nueva":"New","Archivo":"File","Editar":"Edit","Imágenes":"Images","salir":"exit","todas":"all","vista":"view","simple (chuleta)":"simple (cheat sheet)","con diagramas":"with diagrams","tema":"theme","blanco":"white","negro":"black","ancho":"width","nitidez":"sharpness","destino":"destination","ZIP (descargas)":"ZIP (downloads)","Exportar":"Export","nombre de cada imagen:":"name of each image:","Nº-Canción-Tono.png":"No-Song-Key.png","· el número sigue el orden del set":"· the number follows the set order","círculo de quintas · tonalidad":"circle of fifths · key","Toque = ver los voicings · doble toque = cambiar a esa tonalidad (anillo exterior = mayor · anillo medio = menor)":"Tap = see the voicings · double tap = change to that key (outer ring = major · middle ring = minor)","leyenda":"legend","trucos de composición":"songwriting tricks","acordes de la escala":"chords of the scale","voicings del acorde":"chord voicings","diapasón · intervalos desde la tónica":"fretboard · intervals from the tonic","toca una nota del mástil":"tap a note on the neck","escala":"scale","— todas las notas":"— all notes","la de la canción":"the song's","mayor (jónico)":"major (Ionian)","menor natural (eólico)":"natural minor (Aeolian)","menor armónica":"harmonic minor","pentatónica mayor":"major pentatonic","pentatónica menor":"minor pentatonic","blues (con blue note)":"blues (with blue note)","dórico":"Dorian","frigio":"Phrygian","lidio":"Lydian","mixolidio":"Mixolydian","locrio":"Locrian","acorde":"chord","clic":"click","= escuchar ·":"= listen ·","doble clic":"double-click","= esa nota pasa a ser la tónica (modular) · la caja lisa es la nota, la de color su grado":"= that note becomes the tonic (modulate) · the plain box is the note, the coloured one its degree","dibujar un lick · solo (diagrama para la canción)":"draw a lick · solo (diagram for the song)","toca la rejilla para poner o quitar notas ·":"tap the grid to add or remove notes ·","arrastra":"drag","una nota para moverla ·":"a note to move it ·","en una nota, flecha, slide, bend o grupo = borrarlo (con":"on a note, arrow, slide, bend or group = delete it (with",", los toques seguidos sobre la nota cambian el bend; para quitarlo, doble clic en su etiqueta) · flecha,":", repeated taps on the note change the bend; to remove it, double-click its label) · arrow,",": toca dos notas ·":": tap two notes ·",": toca una nota (½ → 1 → 1½ tono → sin bend) ·":": tap a note (½ → 1 → 1½ step → no bend) ·","agrupar":"group",": toca las notas y pulsa «cerrar grupo» · fuera de la rejilla = nota desplazada; con «pos» 1, encima de la cejuela = al aire ·":": tap the notes and press “close group” · outside the grid = shifted note; with “pos” 1, above the nut = open string ·","deshace el dibujo":"undoes the drawing","compacto":"compact","transponer":"transpose","agregar sección:":"add section:","Canción anterior (del set activo o de la biblioteca)":"Previous song (from the active set or the library)","Canción siguiente (del set activo o de la biblioteca)":"Next song (from the active set or the library)","sección":"section","Agregar una sección después de la activa (luego se renombra desde su menú)":"Add a section after the active one (rename it later from its menu)","clic en «×N» = duración del acorde (compases o tiempos) ·":"click “×N” = chord duration (bars or beats) ·","= silencio ·":"= rest ·","salta de línea · arrastra para reordenar":"breaks the line · drag to reorder","acordes":"chords","pegar letra…":"paste lyrics…","Toca una sección para activarla y otra vez sobre el texto para escribir · lo que se repite (×N) se escribe una vez · la cadena enlaza o desvincula la letra de otras secciones":"Tap a section to activate it and again on the text to type · what repeats (×N) is written once · the chain links or unlinks the lyrics with other sections","Toca un acorde de la sección y luego la sílaba donde entra · arrástralo para moverlo · tócalo para afinar su sitio (◀ ▶) o quitarlo ·":"Tap a chord of the section and then the syllable where it comes in · drag it to move it · tap it to fine-tune its place (◀ ▶) or remove it ·","escribe la letra":"writes the lyrics","Manual de GuitarStudio":"GuitarStudio manual","Reproducir":"Play","ritmo":"rhythm","compás":"time","batería":"drums","pop 80":"80s pop","rock rápido (movida)":"fast rock (movida)","medio tiempo":"mid-tempo","balada":"ballad","vals (3/4)":"waltz (3/4)","oír el estilo":"hear the style","bajo":"bass","con el bombo":"with the kick drum","una nota por acorde":"one note per chord","negras":"quarter notes","corcheas":"eighth notes","fundamental y quinta":"root and fifth","cuenta de entrada":"count-in","bucle":"loop","metrónomo":"metronome","ajustes":"settings","volumen":"volume","mezcla":"mix","guitarra":"guitar","ataque":"attack","sonido":"sound","cuerda":"string","clásico":"classic","sala":"room","pantalla":"display","· de este aparato":"· for this device","claro":"light","oscuro":"dark","resaltar":"highlight","cada acorde":"each chord","la sección":"the section","solo la sección":"just the section","avance en el directo":"auto-advance in live mode","solo al reproducir":"only during playback","sin reproducir · al tempo":"without playing · at tempo","sin reproducir · cada 10 s":"without playing · every 10 s","sin reproducir · cada 15 s":"without playing · every 15 s","sin reproducir · cada 20 s":"without playing · every 20 s","sin reproducir · cada 30 s":"without playing · every 30 s","sin reproducir · cada 45 s":"without playing · every 45 s","sin reproducir · cada 60 s":"without playing · every 60 s","secciones":"sections","colores automáticos…":"automatic colours…","desliza para cambiar de canción":"swipe to change song","Cambios sin guardar":"Unsaved changes","Cancelar":"Cancel","Descartar":"Discard","Guardar y seguir":"Save and continue","Idioma":"Language","idioma":"language","Si GuitarStudio te sirve, puedes apoyarlo con una donación":"If GuitarStudio is useful to you, you can support it with a donation","apoyar GuitarStudio":"support GuitarStudio","y":"and"};/*@I18N_HTML@*/
+const I18N_HTML={"reproducción en el directo": "playback in live mode", "al pulsar ▶": "when you press ▶", "reproducción automática · al tempo": "automatic playback · at tempo", "reproducción automática · 10 s por sección": "automatic playback · 10 s per section", "reproducción automática · 15 s por sección": "automatic playback · 15 s per section", "reproducción automática · 20 s por sección": "automatic playback · 20 s per section", "reproducción automática · 30 s por sección": "automatic playback · 30 s per section", "reproducción automática · 45 s por sección": "automatic playback · 45 s per section", "reproducción automática · 60 s por sección": "automatic playback · 60 s per section", "En el modo directo la canción se reproduce SIN SONIDO: se iluminan los acordes, la pantalla baja y la letra sube al ritmo de la canción. «Al pulsar ▶»: empieza cuando lo tocas. «Reproducción automática»: empieza sola en cuanto la canción sale en pantalla (con la cuenta de entrada, si está puesta); «al tempo» usa el tempo de la canción y «N s por sección» da ese tiempo a cada vuelta de cada sección. Si se adelanta o se atrasa, toca en la tira de abajo la sección que suena y sigue desde ahí.": "In live mode the song plays WITHOUT SOUND: chords light up, the screen scrolls and the lyrics move up in time with the song. “When you press ▶”: it starts when you tap it. “Automatic playback”: it starts by itself as soon as the song appears (with the count-in, if it is on); “at tempo” uses the song's tempo and “N s per section” gives that time to each pass of each section. If it runs ahead or behind, tap the section that is sounding on the strip below and it carries on from there.","Canción anterior del set":"Previous song in the set","Canción anterior":"Previous song","Mis canciones: sets, carpetas, archivo":"My songs: sets, folders, file","Canción siguiente del set":"Next song in the set","Canción siguiente":"Next song","Guardar la canción actual (Ctrl+S)":"Save the current song (Ctrl+S)","Modo letra: la letra de la canción por secciones, con los acordes encima":"Lyrics mode: the song's lyrics by section, with the chords above","Modo directo: pantalla de escenario con botones grandes (también responde a pasapáginas Bluetooth y al teclado)":"Live mode: stage screen with big buttons (also responds to Bluetooth page-turners and the keyboard)","Canciones":"Songs","Cerrar (Esc)":"Close (Esc)","Nueva canción, set o carpeta":"New song, set or folder","Importar y exportar (.json) · imágenes del set":"Import and export (.json) · set images","Marcar canciones para moverlas, añadirlas a un set, duplicarlas, exportarlas o borrarlas · doble clic en un nombre = renombrar":"Check songs to move them, add them to a set, duplicate, export or delete them · double-click a name = rename","Salir (Esc)":"Exit (Esc)","La última nota que tocaste en el mástil":"The last note you played on the neck","Muestra solo las notas de una escala desde la tónica":"Shows only the notes of a scale from the tonic","modos":"modes","Resalta las notas de un acorde (su arpegio) y apaga las demás. «el que suena» lo sigue mientras reproduces la canción":"Highlights the notes of a chord (its arpeggio) and dims the rest. “the one sounding” follows it while the song plays","Cejilla: los acordes y los diagramas se cuentan desde ella. Toca para transponer o moverla":"Capo: chords and diagrams count from it. Tap to transpose or move it","Ocultar o mostrar los diagramas de acordes (vista compacta: solo nombre y grado)":"Hide or show the chord diagrams (compact view: just name and degree)","Transponer toda la canción (acordes, voicings y licks) y poner cejilla":"Transpose the whole song (chords, voicings and licks) and set a capo","transponer":"transpose","Coro, Verso, Solo…":"Chorus, Verse, Solo…","Agregar sección":"Add section","Ver u ocultar los acordes sobre la letra":"Show or hide the chords above the lyrics","Letra más pequeña":"Smaller text","Letra más grande":"Larger text","Transponer toda la canción y poner cejilla":"Transpose the whole song and set a capo","Pegar una canción con acordes (encima de la letra o ChordPro) para crearla, o solo la letra para repartirla por las secciones":"Paste a song with chords (above the lyrics or ChordPro) to create it, or just the lyrics to spread them over the sections","Capítulos del manual":"Manual chapters","Tempo, compás, batería y opciones de reproducción":"Tempo, time signature, drums and playback options","Cerrar":"Close","5 bpm menos":"5 bpm less","5 bpm más":"5 bpm more","Haz clic al ritmo para fijar el tempo":"Click in time to set the tempo","Estilo de batería de esta canción (se guarda con ella)":"Drum style of this song (saved with it)","Escucha el estilo elegido: un compás de cada nivel — 1 suave · 2 verso · 3 estribillo · 4 clímax — y luego el redoble y el final":"Hear the chosen style: one bar of each level — 1 soft · 2 verse · 3 chorus · 4 climax — and then the fill and the ending","Qué toca el bajo de esta canción (se guarda con ella). Siempre ataca al entrar cada acorde":"What the bass plays in this song (saved with it). It always hits when each chord comes in","Metrónomo":"Metronome","6/8: dos pulsos por compás, cada uno dividido en tres":"6/8: two pulses per bar, each split in three","12/8: cuatro pulsos por compás, cada uno dividido en tres (blues lento, shuffle)":"12/8: four pulses per bar, each split in three (slow blues, shuffle)","En 6/8 y 12/8 el tempo cuenta los pulsos (2 o 4 por compás), no cada corchea":"In 6/8 and 12/8 the tempo counts the pulses (2 or 4 per bar), not each eighth note","Activa o desactiva la batería":"Turn the drums on or off","Activa o desactiva la guitarra: apágala para tocar tú los acordes con la batería y el bajo (la canción sigue iluminándose y avanzando)":"Turn the guitar on or off: switch it off to play the chords yourself over the drums and bass (the song keeps lighting up and moving on)","Volumen y mezcla de metrónomo, batería, bajo y guitarra":"Volume and mix of metronome, drums, bass and guitar","Ajustes: sonido de la guitarra, tema, resaltado, avance del directo e idioma":"Settings: guitar sound, theme, highlighting, live auto-advance and language","Ajustes":"Settings","sonido de la guitarra":"guitar sound","Activa o desactiva el bajo: toca la fundamental de cada acorde (o su bajo, en acordes tipo D/F♯)":"Turn the bass on or off: it plays the root of each chord (or its bass note, in chords like D/F♯)","Deshacer el último cambio (Ctrl+Z)":"Undo the last change (Ctrl+Z)","Rehacer lo deshecho (Ctrl+Y)":"Redo (Ctrl+Y)","Ajustes: volumen, mezcla, sonido de la guitarra, tema, resaltado y avance del directo":"Settings: volume, mix, guitar sound, theme, highlighting and live auto-advance","Silenciado":"Muted","Volumen general":"Master volume","Silenciar / restablecer el volumen":"Mute / restore the volume","Volumen de la guitarra (acordes)":"Guitar volume (chords)","Volumen de la batería":"Drum volume","Volumen del bajo":"Bass volume","Volumen del metrónomo":"Metronome volume","Velocidad del rasgueo: izquierda = todas las cuerdas a la vez (plaqué), derecha = rasgueo lento":"Strum speed: left = all strings at once, right = slow strum","Caída máxima del rasgueo inicial de cada acorde: izquierda = corto y seco, derecha = largo. Los tiempos siguientes del acorde van en palm mute":"Maximum decay of each chord's first strum: left = short and dry, right = long. The following beats of the chord are palm-muted","Sonido de la guitarra — «cuerda»: cada nota se calcula como una cuerda pulsada, más real · «clásico»: el sonido de siempre (dos osciladores). De este aparato":"Guitar sound — “string”: each note is computed as a plucked string, more realistic · “classic”: the original sound (two oscillators). For this device","Sonido de la guitarra":"Guitar sound","Ambiente: un poco de reverberación de sala para la guitarra y la batería. A la izquierda del todo, apagado. De este aparato":"Room: a little room reverb for guitar and drums. All the way left, off. For this device","Tema":"Theme","Según el sistema":"Follow the system","Tema claro":"Light theme","Tema oscuro":"Dark theme","Qué se ilumina mientras suena: cada acorde, o solo la sección entera — en directo, si la banda no va clavada al clic, la sección es más fiable que el acorde exacto":"What lights up during playback: each chord, or just the whole section — live, if the band isn't locked to the click, the section is more reliable than the exact chord","Resaltar al reproducir":"Highlight during playback","En el modo directo, aunque NO le des a reproducir, la pantalla va bajando sola, sección a sección, desde que la canción sale en pantalla. «Al tempo» usa los compases y las repeticiones de cada sección con el tempo de la canción; «cada N s» da el mismo tiempo a cada vuelta de cada sección. Si se adelanta o se atrasa, toca la sección que suena en la tira de abajo y sigue desde ahí.":"In live mode, even if you DON'T press play, the screen scrolls down by itself, section by section, from the moment the song appears. “At tempo” uses each section's bars and repeats with the song's tempo; “every N s” gives the same time to each pass of each section. If it runs ahead or behind, tap the section that is sounding on the strip below and it continues from there.","Reglas palabra → color para pintar de golpe las secciones de tus canciones":"Word → colour rules to paint the sections of your songs in one go","Abrir el manual de GuitarStudio":"Open the GuitarStudio manual","manual":"manual","Volver al estudio":"Back to the studio","Acordes: la rejilla de la canción. Se guarda con cada canción":"Chords: the song grid. Saved with each song","Letra: la letra de la sección que suena. Se guarda con cada canción":"Lyrics: the lyrics of the section that is sounding. Saved with each song","Letra":"Lyrics","Reproducir / parar":"Play / stop","Vista simple / diagramas":"Simple view / diagrams","Ver también las secciones ocultas":"Also show the hidden sections","compón · ensaya · toca":"compose · rehearse · play","Sin título":"Untitled","Guardar":"Save","letra":"lyrics","directo":"live","BIBLIOTECA":"LIBRARY","Nueva":"New","Archivo":"File","Editar":"Edit","Imágenes":"Images","salir":"exit","todas":"all","vista":"view","simple (chuleta)":"simple (cheat sheet)","con diagramas":"with diagrams","tema":"theme","blanco":"white","negro":"black","ancho":"width","nitidez":"sharpness","destino":"destination","ZIP (descargas)":"ZIP (downloads)","Exportar":"Export","nombre de cada imagen:":"name of each image:","Nº-Canción-Tono.png":"No-Song-Key.png","· el número sigue el orden del set":"· the number follows the set order","círculo de quintas · tonalidad":"circle of fifths · key","Toque = ver los voicings · doble toque = cambiar a esa tonalidad (anillo exterior = mayor · anillo medio = menor)":"Tap = see the voicings · double tap = change to that key (outer ring = major · middle ring = minor)","leyenda":"legend","trucos de composición":"songwriting tricks","acordes de la escala":"chords of the scale","voicings del acorde":"chord voicings","diapasón · intervalos desde la tónica":"fretboard · intervals from the tonic","toca una nota del mástil":"tap a note on the neck","escala":"scale","— todas las notas":"— all notes","la de la canción":"the song's","mayor (jónico)":"major (Ionian)","menor natural (eólico)":"natural minor (Aeolian)","menor armónica":"harmonic minor","pentatónica mayor":"major pentatonic","pentatónica menor":"minor pentatonic","blues (con blue note)":"blues (with blue note)","dórico":"Dorian","frigio":"Phrygian","lidio":"Lydian","mixolidio":"Mixolydian","locrio":"Locrian","acorde":"chord","clic":"click","= escuchar ·":"= listen ·","doble clic":"double-click","= esa nota pasa a ser la tónica (modular) · la caja lisa es la nota, la de color su grado":"= that note becomes the tonic (modulate) · the plain box is the note, the coloured one its degree","dibujar un lick · solo (diagrama para la canción)":"draw a lick · solo (diagram for the song)","toca la rejilla para poner o quitar notas ·":"tap the grid to add or remove notes ·","arrastra":"drag","una nota para moverla ·":"a note to move it ·","en una nota, flecha, slide, bend o grupo = borrarlo (con":"on a note, arrow, slide, bend or group = delete it (with",", los toques seguidos sobre la nota cambian el bend; para quitarlo, doble clic en su etiqueta) · flecha,":", repeated taps on the note change the bend; to remove it, double-click its label) · arrow,",": toca dos notas ·":": tap two notes ·",": toca una nota (½ → 1 → 1½ tono → sin bend) ·":": tap a note (½ → 1 → 1½ step → no bend) ·","agrupar":"group",": toca las notas y pulsa «cerrar grupo» · fuera de la rejilla = nota desplazada; con «pos» 1, encima de la cejuela = al aire ·":": tap the notes and press “close group” · outside the grid = shifted note; with “pos” 1, above the nut = open string ·","deshace el dibujo":"undoes the drawing","compacto":"compact","transponer":"transpose","agregar sección:":"add section:","Canción anterior (del set activo o de la biblioteca)":"Previous song (from the active set or the library)","Canción siguiente (del set activo o de la biblioteca)":"Next song (from the active set or the library)","sección":"section","Agregar una sección después de la activa (luego se renombra desde su menú)":"Add a section after the active one (rename it later from its menu)","clic en «×N» = duración del acorde (compases o tiempos) ·":"click “×N” = chord duration (bars or beats) ·","= silencio ·":"= rest ·","salta de línea · arrastra para reordenar":"breaks the line · drag to reorder","acordes":"chords","pegar canción…":"paste song…","Toca una sección para activarla y otra vez sobre el texto para escribir · lo que se repite (×N) se escribe una vez · la cadena enlaza o desvincula la letra de otras secciones":"Tap a section to activate it and again on the text to type · what repeats (×N) is written once · the chain links or unlinks the lyrics with other sections","Toca un acorde de la sección y luego la sílaba donde entra · arrástralo para moverlo · tócalo para afinar su sitio (◀ ▶) o quitarlo ·":"Tap a chord of the section and then the syllable where it comes in · drag it to move it · tap it to fine-tune its place (◀ ▶) or remove it ·","escribe la letra":"writes the lyrics","Manual de GuitarStudio":"GuitarStudio manual","Reproducir":"Play","ritmo":"rhythm","compás":"time","batería":"drums","pop 80":"80s pop","rock rápido (movida)":"fast rock (movida)","medio tiempo":"mid-tempo","balada":"ballad","vals (3/4)":"waltz (3/4)","oír el estilo":"hear the style","bajo":"bass","con el bombo":"with the kick drum","una nota por acorde":"one note per chord","negras":"quarter notes","corcheas":"eighth notes","fundamental y quinta":"root and fifth","cuenta de entrada":"count-in","bucle":"loop","metrónomo":"metronome","ajustes":"settings","volumen":"volume","mezcla":"mix","guitarra":"guitar","ataque":"attack","sonido":"sound","cuerda":"string","clásico":"classic","sala":"room","pantalla":"display","· de este aparato":"· for this device","claro":"light","oscuro":"dark","resaltar":"highlight","cada acorde":"each chord","la sección":"the section","solo la sección":"just the section","avance en el directo":"auto-advance in live mode","solo al reproducir":"only during playback","sin reproducir · al tempo":"without playing · at tempo","sin reproducir · cada 10 s":"without playing · every 10 s","sin reproducir · cada 15 s":"without playing · every 15 s","sin reproducir · cada 20 s":"without playing · every 20 s","sin reproducir · cada 30 s":"without playing · every 30 s","sin reproducir · cada 45 s":"without playing · every 45 s","sin reproducir · cada 60 s":"without playing · every 60 s","secciones":"sections","colores automáticos…":"automatic colours…","desliza para cambiar de canción":"swipe to change song","Cambios sin guardar":"Unsaved changes","Cancelar":"Cancel","Descartar":"Discard","Guardar y seguir":"Save and continue","Idioma":"Language","idioma":"language","Si GuitarStudio te sirve, puedes apoyarlo con una donación":"If GuitarStudio is useful to you, you can support it with a donation","apoyar GuitarStudio":"support GuitarStudio","y":"and"};/*@I18N_HTML@*/
 function i18nDom(root){
   if(LANG!=='en'||!root)return;
   const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),ns=[];
@@ -7344,13 +7379,372 @@ function lyDistribute(text){
       else if(p>0){const pr=lyBox(si,p-1);b.lyr=pr.lyr||'';b.lch=JSON.parse(JSON.stringify(pr.lch||[]));b.lk=pr.lk;}}});
   return blocks.length;
 }
+/* ════════ pegar canción (2026-12-08, Rodney: «solo el punto 3, aplícalo») ════════
+   Lo que se copia de una web de acordes o de un archivo ChordPro: encabezados («[Coro] x2», «Verso:», «ESTRIBILLO»,
+   {soc}…{eoc}), una línea de acordes con su frase debajo, o los acordes entre corchetes dentro de la frase
+   ([Am]Bajo la lluvia), y datos sueltos (título, tono, tempo, compás, cejilla).
+   · Canción nueva: cada línea de acordes es una línea de la sección (cada acorde = 1 compás) y su frase, una línea de
+     la letra, así que la regla de «un salto de línea por vuelta» sale sola. Las letras iguales quedan enlazadas.
+   · Solo la letra, en esta canción: lo de siempre (lyDistribute), sin las líneas de acordes. */
+const PS_KW='intro|introducci[oó]n|verso|verse|estrofa|coro|estribillo|chorus|refr[aã]o|refrain|puente|bridge|ponte|pre[- ]?coro|pre[- ]?estribillo|pre[- ]?chorus|prechorus|solo|outro|final|coda|interludio|interlude|instrumental|riff|break|tag';
+const PS_HEAD=new RegExp('^(?:'+PS_KW+')(?:\\s+(?:\\d{1,2}|[ivx]{1,4}|final|[ab]))?$','i');
+const PS_REP=/\s*[([]?\s*(?:[x×]\s*(\d{1,2})|(\d{1,2})\s*[x×]|(bis))\s*[)\]]?\s*$/i;
+const PS_MARK=/^[([]?\s*(?:[x×]\s*(\d{1,2})|(\d{1,2})\s*[x×]|(bis))\s*[)\]]?$/i;
+/* nombre de acorde que la app no sabe leer (se marca en rojo y se salta), para no confundirlo con una palabra */
+const PS_CHL=/^[A-G][#b♯♭]?(?:maj|min|dim|aug|sus|add|alt|m|M|°|º|ø|\+|-|\d|\(|\)|\/[A-G][#b♯♭]?|#|b|♯|♭|Δ)*$/;
+function psRep(t){const m=String(t).match(PS_REP);if(!m)return null;
+  return {n:Math.max(2,Math.min(12,m[3]?2:+(m[1]||m[2])||2)),rest:String(t).slice(0,m.index).trim()};}
+function psNorm(n){return String(n||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim();}
+function psName(n){
+  n=String(n||'').replace(/[:.]+$/,'').trim().replace(/\s+/g,' ');
+  if(n===n.toUpperCase()&&n!==n.toLowerCase())n=n.toLowerCase(); /* «CORO FINAL» → «Coro final» */
+  return n.charAt(0).toUpperCase()+n.slice(1);
+}
+function psTok(w){
+  if(/^(?:\|{1,2}:?|:?\|{1,2}|\/|-|–|—|\.{1,3}|…|\*)$/.test(w))return {k:'sym'};
+  if(w==='%')return {k:'%'};
+  if(/^n\.?\s?c\.?$/i.test(w))return {k:'nc',n:w};
+  const v=w.replace(/^\((.+)\)$/,'$1'); /* (Am) de paso */
+  if(!/^(?:[A-G]|Do|Re|Mi|Fa|Sol|La|Si)/.test(v))return null; /* con mayúscula: «la la la» es letra */
+  const p=parseChordName(v);
+  if(p)return {k:'ch',p,n:v};
+  if(PS_CHL.test(v))return {k:'bad',n:v};
+  return null;
+}
+function psChordLine(t){
+  t=String(t||'').trim();
+  let rep=0;const r=psRep(t);if(r&&r.rest){rep=r.n;t=r.rest;}
+  const ws=t.replace(/\|/g,' | ').split(/\s+/).filter(Boolean);if(!ws.length)return null;
+  const toks=[];let real=0;
+  for(const w of ws){const k=psTok(w);if(!k)return null;toks.push(k);if(k.k!=='sym')real++;}
+  return real?{toks,rep}:null;
+}
+function psInline(t){
+  if(!/\[[^\]\n]+\]/.test(t))return null;
+  const toks=[],re=/\[([^\]\n]{1,20})\]/g;let ly='',last=0,m;
+  while((m=re.exec(t))){const k=psTok(m[1].trim());if(!k||k.k==='sym')return null;toks.push(k);ly+=t.slice(last,m.index);last=m.index+m[0].length;}
+  return {toks,ly:(ly+t.slice(last)).replace(/\s{2,}/g,' ').trim()};
+}
+function psHeadOut(name,rest){
+  let rep=1;const a=psRep(name);if(a&&a.rest){rep=a.n;name=a.rest;}
+  rest=String(rest||'').trim();const b=psRep(rest);if(b&&!b.rest){rep=b.n;rest='';}
+  return {name:psName(name),rep,rest};
+}
+function psHead(t){
+  let m=t.match(/^\[([^\]\n]{1,30})\]\s*(.*)$/);
+  if(m&&!psTok(m[1].trim()))return psHeadOut(m[1],m[2]);
+  m=t.match(/^([^:[\]{}|]{1,30}?)\s*:\s*(.*)$/);
+  if(m){const nm=(psRep(m[1])||{rest:m[1]}).rest||m[1];
+    if(PS_HEAD.test(nm.trim())||(m[2]&&psChordLine(m[2])&&!psChordLine(nm)))return psHeadOut(m[1],m[2]);}
+  const r=psRep(t),core=((r&&r.rest)||t).replace(/[.:]$/,'').trim();
+  if(PS_HEAD.test(core))return {name:psName(core),rep:r&&r.rest?r.n:1,rest:''};
+  return null;
+}
+function psTs(a,b){if(b===8&&(a===6||a===12))return {ts:a/3,cmp:true};if(b===4&&a>=2&&a<=4)return {ts:a,cmp:false};return null;}
+function psKeyOf(v){
+  v=String(v||'').trim().replace(/\s*(mayor|major)$/i,'').replace(/\s*(menor|minor)$/i,'m');
+  const p=parseChordName(v);if(!p)return null;
+  const minor=(FQI[p.q]||FQI['']).b==='min',pc=minor?modpc(p.pc+3):p.pc,ki=CIRCLE.findIndex(c=>c.pc===pc);
+  return ki<0?null:{ki,minor,from:'text'};
+}
+function psMeta(t,R){
+  let m;
+  if((m=t.match(/^(?:t[ií]tulo|title|canci[oó]n|song)\s*:\s*(.+)$/i))){if(!R.title)R.title=m[1].trim();return true;}
+  if((m=t.match(/^(?:tono|tonalidad|key|tom)\s*:?\s*((?:[A-G]|Do|Re|Mi|Fa|Sol|La|Si)[#b♯♭]?m?)(?:\s+(menor|minor|mayor|major))?$/i))){
+    const k=psKeyOf(m[1]+(/^m(en|in)/i.test(m[2]||'')?'m':''));if(k)R.key=k;return true;}
+  if((m=t.match(/^(?:cejilla|capo|capotraste)\b\D{0,14}(\d{1,2})\b/i))){R.capo=+m[1];return true;}
+  if((m=t.match(/^(?:tempo|bpm)\s*:?\s*(\d{2,3})\b/i)||t.match(/^(\d{2,3})\s*bpm$/i))){R.tempo=+m[1];return true;}
+  if((m=t.match(/^(?:comp[aá]s|time)\s*:?\s*(\d{1,2})\s*\/\s*(\d{1,2})$/i))){R.ts=psTs(+m[1],+m[2]);return true;}
+  return /^(?:artista|artist|autor|author|compositor|composer|[aá]lbum|afinaci[oó]n|tuning|ritmo|rasgueo|strumming|letra y m[uú]sica|by)\s*:/i.test(t);
+}
+function psDir(t,R,ctx){
+  const m=t.match(/^\{\s*([a-z_]+)\s*(?::\s*([^}]*?))?\s*\}$/i);if(!m)return false;
+  const d=m[1].toLowerCase(),v=(m[2]||'').trim();
+  if(d==='title'||d==='t'){if(!R.title)R.title=v;}
+  else if(d==='key'){const k=psKeyOf(v);if(k)R.key=k;}
+  else if(d==='tempo'){if(+v)R.tempo=+v;}
+  else if(d==='time'){const x=v.match(/(\d+)\s*\/\s*(\d+)/);if(x)R.ts=psTs(+x[1],+x[2]);}
+  else if(d==='capo'){if(+v)R.capo=+v;}
+  else if(/^(soc|start_of_chorus)$/.test(d))ctx.head(v||TR('Coro','Chorus'),1);
+  else if(/^(sov|start_of_verse)$/.test(d))ctx.head(v||TR('Verso','Verse'),1);
+  else if(/^(sob|start_of_bridge)$/.test(d))ctx.head(v||TR('Puente','Bridge'),1);
+  else if(/^(eoc|end_of_chorus|eov|end_of_verse|eob|end_of_bridge)$/.test(d))ctx.end();
+  else if(/^(c|comment|ci|comment_italic|cb|comment_box|highlight)$/.test(d)&&v){
+    const h=psHead(v);if(h)ctx.head(h.name,h.rep);
+    else if(v.length<=24&&!psChordLine(v)){const r=psRep(v);ctx.head((r&&r.rest)||v,r&&r.rest?r.n:1);}}
+  else if(d==='chorus')ctx.chorus();
+  else if(/^(sot|start_of_tab)$/.test(d))ctx.tab(true);
+  return true;
+}
+/* resaltado: mismas letras que el texto (fuente de ancho fijo), solo cambia el color */
+function psHlChords(raw){
+  let pre=raw,suf='';const r=raw.match(PS_REP);if(r&&r.index>0&&psChordLine(raw.slice(0,r.index))){pre=raw.slice(0,r.index);suf=raw.slice(r.index);const sp=suf.match(/^\s*/)[0];pre+=sp;suf=suf.slice(sp.length);}
+  return pre.replace(/[^\s|]+|\|/g,'\u0001$&\u0002').split(/(\u0001[^\u0002]*\u0002)/).map(x=>{
+    if(x.charAt(0)!=='\u0001')return esc(x);
+    const w=x.slice(1,-1),k=psTok(w);
+    return k&&k.k!=='sym'?'<span class="'+(k.k==='bad'?'u':'c')+'">'+esc(w)+'</span>':esc(w);
+  }).join('')+(suf?'<span class="x">'+esc(suf)+'</span>':'');
+}
+function psHlInline(raw){
+  return raw.replace(/\[([^\]\n]{1,20})\]/g,'\u0001$&\u0002').split(/(\u0001[^\u0002]*\u0002)/).map(x=>{
+    if(x.charAt(0)!=='\u0001')return esc(x);
+    const w=x.slice(1,-1),k=psTok(w.slice(1,-1).trim());
+    return '<span class="'+(k&&k.k==='bad'?'u':'c')+'">'+esc(w)+'</span>';}).join('');
+}
+function psHlHead(raw,h){
+  let body=raw,tail='';
+  if(h.rest){const i=raw.lastIndexOf(h.rest);if(i>0){body=raw.slice(0,i);tail=psHlChords(raw.slice(i));}}
+  const r=body.match(PS_REP);
+  const core=r&&r.index>0?body.slice(0,r.index):body,suf=r&&r.index>0?body.slice(r.index):'';
+  const lead=core.match(/^\s*/)[0];
+  const sp=suf.match(/^\s*/)[0];
+  return esc(lead)+'<span class="h">'+esc(core.slice(lead.length))+'</span>'+(suf?esc(sp)+'<span class="x">'+esc(suf.slice(sp.length))+'</span>':'')+tail;
+}
+function psSig(s){return s.rows.map(r=>r.toks.map(k=>k.k==='ch'?k.p.pc+'.'+k.p.q+'.'+k.p.bass:k.k==='bad'||k.k==='sym'?'':k.k).filter(Boolean).join(' ')+(r.lr>1?' x'+r.lr:'')).filter(Boolean).join('|');}
+function psLy(s){return s.rows.map(r=>r.ly).filter(Boolean).join('\n');}
+function psParse(text){
+  const R={secs:[],title:'',key:null,tempo:0,ts:null,capo:0,hl:[],bad:[]},hl=R.hl;
+  const L=String(text||'').replace(/\r\n?/g,'\n').replace(/\t/g,'    ').split('\n');
+  let cur=null,gap=true,tab=false;
+  const open=(name,rep,named)=>{cur={name:name||'',rep:rep||1,named:!!named,rows:[]};R.secs.push(cur);gap=false;};
+  const need=()=>{if(!cur||(gap&&cur.rows.length))open('',1,false);gap=false;};
+  const add=(toks,lr,ly,raw,hi)=>{need();cur.rows.push({toks,lr:lr||0,ly:ly||'',raw:raw||ly||'',hi});};
+  const ctx={head:(n,r)=>open(psName(n),r,true),end:()=>{cur=null;},tab:v=>{tab=v;},
+    chorus:()=>{const src=[...R.secs].reverse().find(s=>s.named&&/^(coro|estribillo|chorus|refr)/i.test(psNorm(s.name)));
+      if(src){R.secs.push({name:src.name,rep:src.rep,named:true,rows:src.rows.map(r=>Object.assign({},r,{hi:-1}))});cur=null;}}};
+  const lyricLine=t=>t&&!psChordLine(t)&&!psHead(t)&&!/^\{.*\}$/.test(t)&&!psInline(t)&&!psMeta(t,{})&&!PS_MARK.test(t);
+  for(let i=0;i<L.length;i++){
+    const raw=L[i],t=raw.trim();
+    if(!t){gap=true;hl.push(esc(raw));continue;}
+    if(tab){if(/^\{\s*(eot|end_of_tab)\s*\}$/i.test(t))tab=false;hl.push('<span class="s">'+esc(raw)+'</span>');continue;}
+    if(psDir(t,R,ctx)){hl.push('<span class="m">'+esc(raw)+'</span>');continue;}
+    if(psMeta(t,R)){hl.push('<span class="m">'+esc(raw)+'</span>');continue;}
+    if(/^[eBGDAEbgda]\s*[|:][-\d|hpbrsx/\\~^().*= ]{4,}$/.test(t)){hl.push('<span class="s">'+esc(raw)+'</span>');continue;} /* tablatura: no se usa */
+    const mk=t.match(PS_MARK);
+    if(mk){if(cur&&cur.rows.length)cur.rep=Math.max(2,Math.min(12,mk[3]?2:+(mk[1]||mk[2])));hl.push('<span class="x">'+esc(raw)+'</span>');continue;}
+    const h=psHead(t);
+    if(h){open(h.name,h.rep,true);hl.push(psHlHead(raw,h));
+      if(h.rest){const c=psChordLine(h.rest);if(c)add(c.toks,c.rep,'','',-1);}
+      continue;}
+    const c=psChordLine(t);
+    if(c){hl.push(psHlChords(raw));
+      const nx=L[i+1],nt=nx!=null?nx.trim():'';
+      if(lyricLine(nt)){hl.push(esc(nx));add(c.toks,c.rep,nt,nt,hl.length-1);i++;}
+      else add(c.toks,c.rep,'','',-1);
+      continue;}
+    const x=psInline(t);
+    if(x){hl.push(psHlInline(raw));add(x.toks,0,x.ly,t,hl.length-1);continue;}
+    hl.push(esc(raw));add([],0,t,t,hl.length-1);
+  }
+  R.secs=R.secs.filter(s=>s.rows.length);
+  /* título y artista sueltos al principio (1–3 líneas sin acordes, antes de la primera con acordes) */
+  const f=R.secs[0];
+  if(f&&!f.named&&f.rows.length<=3&&f.rows.every(r=>!r.toks.length&&r.ly.length<=60)&&R.secs.slice(1).some(s=>s.rows.some(r=>r.toks.length))){
+    if(!R.title)R.title=f.rows[0].ly;
+    f.rows.forEach(r=>{if(r.hi>=0)hl[r.hi]='<span class="m">'+hl[r.hi]+'</span>';});
+    R.secs.shift();
+  }
+  /* bloques sin encabezado: el nombre del bloque igual que ya salió (misma letra, o mismos acordes);
+     si no, Intro / Final / Instrumental (sin letra) o Coro (letra que se repite) / Verso */
+  const LK=R.secs.map(s=>lyKey(psLy(s)));
+  R.secs.forEach((s,i)=>{
+    s.auto=!s.named;if(s.named)return;
+    const ly=LK[i],cs=psSig(s);
+    let m=ly?R.secs.find((o,j)=>j!==i&&o.named&&LK[j]===ly):null;
+    if(!m&&cs)m=R.secs.find((o,j)=>j<i&&o.named&&psSig(o)===cs&&!!LK[j]===!!ly);
+    if(m)s.name=m.name;
+    else if(!ly)s.name=i===0?'Intro':i===R.secs.length-1?TR('Final','Outro'):'Instrumental';
+    else s.name=LK.filter(x=>x===ly).length>1?TR('Coro','Chorus'):TR('Verso','Verse');
+    s.named=true;
+  });
+  /* letra sin acordes de una sección que ya los tenía antes («Verso 2» escrito sin acordes): se copian */
+  const base=n=>psNorm(n).replace(/\s+(\d{1,2}|[ivx]{1,4})$/,'');
+  R.secs.forEach((s,i)=>{
+    if(s.rows.some(r=>r.toks.length)||!psLy(s))return;
+    const o=R.secs.slice(0,i).reverse().find(o=>base(o.name)===base(s.name)&&o.rows.some(r=>r.toks.length));
+    if(!o)return;
+    const ch=o.rows.filter(r=>r.toks.length),ly=s.rows.map(r=>r.ly);
+    s.rows=ch.map((r,k)=>({toks:r.toks,lr:r.lr,ly:ly[k]||'',raw:ly[k]||'',hi:-1})).concat(ly.slice(ch.length).map(l=>({toks:[],lr:0,ly:l,raw:l,hi:-1})));
+    s.from=o.name;
+  });
+  /* bloques seguidos con el mismo nombre y los mismos acordes: una sola sección ×N (cada vuelta con su letra) */
+  R.secs.forEach(s=>{s.passes=Array(s.rep).fill(psLy(s));});
+  for(let i=R.secs.length-1;i>0;i--){
+    const a=R.secs[i-1],b=R.secs[i],sa=psSig(a);
+    if(!sa||psNorm(a.name)!==psNorm(b.name)||sa!==psSig(b)||!!psLy(a)!==!!psLy(b)||a.passes.length+b.passes.length>12)continue;
+    a.passes=a.passes.concat(b.passes);a.rep=a.passes.length;if(b.from&&!a.from)a.from=b.from;R.secs.splice(i,1);
+  }
+  const bad=new Set();R.nCh=0;R.nLy=0;R.nLy0=0;
+  R.secs.forEach(s=>{
+    s.rows.forEach(r=>{r.toks.forEach(k=>{if(k.k==='ch'||k.k==='nc'||k.k==='%')R.nCh++;else if(k.k==='bad')bad.add(k.n);});if(r.ly&&!r.toks.length)R.nLy0++;});
+    s.passes.forEach((t,p)=>{if(t&&(p===0||lyKey(t)!==lyKey(s.passes[0])))R.nLy+=t.split('\n').length;}); /* las vueltas iguales no cuentan dos veces */
+  });
+  R.bad=[...bad];
+  R.guess=R.key?null:psKeyGuess(R);
+  return R;
+}
+/* la tonalidad que mejor encaja: acordes de la escala (con su tipo) + el primero y el último como reposo */
+function psKeyGuess(R){
+  const ch=[];R.secs.forEach(s=>s.rows.forEach(r=>r.toks.forEach(k=>{if(k.k==='ch')ch.push(k.p);})));
+  if(!ch.length)return null;
+  const DG={0:'maj',2:'min',4:'min',5:'maj',7:'maj',9:'min',11:'dim'},fam=p=>(FQI[p.q]||FQI['']).b;
+  let best=null;
+  CIRCLE.forEach((k,ki)=>{
+    let sc=0;
+    ch.forEach(p=>{const iv=modpc(p.pc-k.pc),f=fam(p);if(DG[iv]===(f==='dom7'?'maj':f))sc+=1;});
+    const rest=p=>{const iv=modpc(p.pc-k.pc),f=fam(p);return (iv===0&&f!=='min'&&f!=='dim')||(iv===9&&f==='min');};
+    if(rest(ch[0]))sc+=.75;if(rest(ch[ch.length-1]))sc+=.75;
+    if(!best||sc>best.sc+1e-9)best={ki,sc};
+  });
+  const k=CIRCLE[best.ki],vi=p=>modpc(p.pc-k.pc)===9&&fam(p)==='min';
+  return {ki:best.ki,minor:vi(ch[0])&&vi(ch[ch.length-1]),from:'guess'};
+}
+/* canción nueva en la biblioteca, como «＋ Nueva → Canción», ya con secciones, acordes y letra */
+function psCreate(R,name,folder){
+  stopPlay();
+  if(document.body.classList.contains('lyr')&&LY.edit!=null)lySave(LY.edit);
+  const g=R.key||R.guess;
+  if(g){S.key=g.ki;S.minorView=!!g.minor;} /* antes que los acordes: su grado (y su color) depende de la tonalidad */
+  if(R.ts){S.ts=R.ts.ts;S.cmp=R.ts.cmp;}
+  if(R.tempo)S.tempo=Math.max(30,Math.min(300,Math.round(R.tempo)));
+  const ids={},lid=t=>{const k=lyKey(t);return k?(ids[k]||(ids[k]=lyNewId())):undefined;};
+  S.sections=R.secs.map(s=>{
+    const slots=[];let prev=null;
+    s.rows.forEach(r=>{
+      const a=slots.length;
+      r.toks.forEach(k=>{
+        let sl=null;
+        if(k.k==='ch')sl=newSlot(findChord(k.p.pc,k.p.flat,k.p.q,k.p.bass,k.p.bflat));
+        else if(k.k==='nc')sl=newNC();
+        else if(k.k==='%'&&prev)sl=JSON.parse(JSON.stringify(prev));
+        if(sl){delete sl.br;delete sl.lr;slots.push(sl);prev=sl;}
+      });
+      if(slots.length>a){const z=slots[slots.length-1];z.br=true;if(r.lr>1)z.lr=Math.min(12,r.lr);}
+    });
+    if(slots.length)delete slots[slots.length-1].br;
+    const P=s.passes&&s.passes.length?s.passes:[''];
+    const sec={name:s.name,slots,note:'',repeat:Math.max(1,Math.min(12,P.length)),lyr:P[0]||'',lch:[]};
+    const k0=lid(sec.lyr);if(k0)sec.lk=k0;
+    if(P.length>1)sec.lyrs=P.slice(1).map(t=>{const o={lyr:t||'',lch:[]},k=lid(t);if(k)o.lk=k;return o;});
+    return sec;
+  });
+  S.sections.forEach(acOnName);
+  S.groups=[];S.lgroups=[];S.active=0;S.lvA=true;S.lvL=R.nLy>0;
+  S.songName=name;S.songId=null;S.selChord=currentChords()[0];
+  lyNorm();
+  const lib=loadLib();
+  const snap=snapshot();snap.id=uid();snap.songId=snap.id;snap.name=name;snap.savedAt=Date.now();snap.folder=folder||null;
+  S.songId=snap.id;lib.unshift(snap);saveLib(); /* se guarda al momento en la biblioteca */
+  if(folder)fOpenUp(folder);
+  clearHistory();markClean();syncControls();renderAll();resetLickEd();closeSongMenu();updateLiveBar();
+  if(document.body.classList.contains('lyr')){LY.sel=null;LY.edit=null;LY.arm=null;renderLyrics();}
+  const n=S.sections.length,c=S.sections.reduce((a,x)=>a+x.slots.length,0);
+  toast('«'+name+TR('» creada: ','» created: ')+n+(n===1?TR(' sección',' section'):TR(' secciones',' sections'))+', '+c+TR(' acordes',' chords')+(R.nLy?TR(' y la letra',' and the lyrics'):''));
+}
+/* «solo la letra»: las estrofas, como antes, sin las líneas de acordes (los [G] dentro de la frase se conservan) */
+function psLyText(R){
+  const out=[];
+  R.secs.forEach(s=>{
+    const head=s.auto?'':s.name;
+    s.passes.forEach((t,p)=>{
+      if(!t)return;
+      const body=p===0?s.rows.map(r=>r.raw).filter(Boolean).join('\n'):t;
+      out.push((head?head+'\n':'')+body);
+    });
+  });
+  return out.join('\n\n');
+}
+const PS={R:null,mode:null,name:'',touched:false};
+function psDefName(R){
+  if(R.title)return R.title.slice(0,60);
+  const l=R.secs.map(psLy).find(Boolean);
+  if(l){let t=l.split('\n')[0].replace(/[,.;:!?¡¿]+$/,'');if(t.length>40)t=t.slice(0,40).replace(/\s+\S*$/,'')+'…';return t;}
+  return suggestName();
+}
+function psRender(){
+  const ta=document.getElementById('psta');if(!ta)return;
+  const R=PS.R=psParse(ta.value),hl=document.getElementById('pshl');
+  hl.innerHTML=R.hl.join('\n')+'\n ';hl.scrollTop=ta.scrollTop;hl.scrollLeft=ta.scrollLeft;
+  const empty=!ta.value.trim(),canNew=R.nCh>0,canLy=R.nLy>0;
+  if(PS.mode==='new'&&!canNew||PS.mode==='ly'&&!canLy||!PS.mode)PS.mode=canNew?'new':canLy?'ly':null;
+  const res=document.getElementById('psres');
+  if(empty)res.innerHTML='<p class="psempty">'+TR('Aquí verás lo que se reconoce: secciones, acordes, letra y tonalidad.','Here you\'ll see what is recognised: sections, chords, lyrics and key.')+'</p>';
+  else{
+    const chips=R.secs.map(s=>{const r=acLoad().live?acRule(s.name):null,c=r&&r.c;
+      return '<span class="pschip"'+(c?' style="--secc:var(--'+c+')"':'')+'>'+esc(s.name)+(s.rep>1?'<i>×'+s.rep+'</i>':'')+'</span>';}).join('');
+    const cp=R.secs.filter(s=>s.from);
+    let h='';
+    if(PS.mode==='ly'){ /* solo la letra: lo que cuenta son las estrofas y en qué orden van */
+      const st=psLyText(R).split(/\n\s*\n/).filter(x=>x.trim()).length;
+      h='<div class="drow"><span class="dlab">'+TR('estrofas','stanzas')+'</span><span class="psv">'+st+TR(', una por caja, en el orden en que se toca la canción (si una empieza con el nombre de una sección, va a esa)',', one per box, in playing order (if one starts with the name of a section, it goes there)')+'</span></div>'+
+        '<div class="drow"><span class="dlab">'+TR('letra','lyrics')+'</span><span class="psv">'+R.nLy+(R.nLy===1?TR(' línea',' line'):TR(' líneas',' lines'))+(R.nCh?TR(' · las líneas de acordes no se usan',' · the chord lines are not used'):'')+'</span></div>';
+      res.innerHTML=h;
+    }
+    else{
+    h='<div class="drow"><span class="dlab">'+TR('secciones','sections')+'</span><span class="psv"><span class="pschips">'+(chips||'—')+'</span>'+
+      (cp.length?'<small class="psnote">'+TR('sin acordes en el texto, llevan los de la sección anterior con su nombre: ','no chords in the text, they take those of the earlier section with their name: ')+[...new Set(cp.map(s=>s.name))].map(esc).join(', ')+'</small>':'')+'</span></div>';
+    h+='<div class="drow"><span class="dlab">'+TR('acordes','chords')+'</span><span class="psv">'+
+      (R.nCh?R.nCh+TR(' acordes · 1 compás cada uno (lo cambias luego)',' chords · 1 bar each (change it later)'):TR('ninguno: solo se puede repartir la letra','none: only the lyrics can be spread'))+
+      (R.bad.length?'<br><span class="pswarn">'+TR('no reconocidos, se saltan: ','not recognised, skipped: ')+R.bad.map(esc).join(', ')+'</span>':'')+'</span></div>';
+    h+='<div class="drow"><span class="dlab">'+TR('letra','lyrics')+'</span><span class="psv">'+
+      (R.nLy?R.nLy+(R.nLy===1?TR(' línea',' line'):TR(' líneas',' lines'))+(R.nCh?(R.nLy0?' · '+R.nLy0+TR(' sin acordes encima',' without chords above'):TR(', cada una con su línea de acordes',', each with its chord line')):''):TR('sin letra','no lyrics'))+'</span></div>';
+    const g=R.key||R.guess;
+    if(g)h+='<div class="drow"><span class="dlab">'+TR('tonalidad','key')+'</span><span class="psv">'+esc(keyLabelOf({key:g.ki,minorView:g.minor}))+
+      (g.from==='text'?TR(' (la del texto)',' (from the text)'):TR(' (la que mejor encaja con los acordes)',' (the one that best fits the chords)'))+'</span></div>';
+    const ex=[];
+    if(R.tempo)ex.push(R.tempo+' bpm');
+    if(R.ts)ex.push(TR('compás ','time ')+(R.ts.cmp?R.ts.ts*3+'/8':R.ts.ts+'/4'));
+    if(ex.length)h+='<div class="drow"><span class="dlab">'+TR('también','also')+'</span><span class="psv">'+ex.join(' · ')+'</span></div>';
+    if(R.capo)h+='<div class="drow"><span class="dlab">'+TR('cejilla','capo')+'</span><span class="psv">'+R.capo+TR(' en el texto: si la quieres, ponla luego con «transponer»',' in the text: if you want it, set it afterwards with “transpose”')+'</span></div>';
+    res.innerHTML=h;
+    }
+  }
+  const nr=document.getElementById('psnamerow');
+  nr.hidden=PS.mode!=='new';
+  if(!PS.touched){PS.name=empty?'':psDefName(R);document.getElementById('psname').value=PS.name;}
+  const op=document.getElementById('psopt');
+  op.querySelectorAll('label').forEach(l=>{const v=l.dataset.m,ok=v==='new'?canNew:canLy;
+    l.classList.toggle('on',PS.mode===v);l.classList.toggle('off',!ok);const i=l.querySelector('input');i.checked=PS.mode===v;i.disabled=!ok;});
+  document.getElementById('pshint').textContent=PS.mode==='ly'?TR('Sustituye la letra de esas secciones de la canción abierta (↶ lo deshace).','Replaces the lyrics of those sections in the open song (↶ undoes it).')
+    :PS.mode==='new'?TR('Se crea en la biblioteca y se abre; la canción de ahora no cambia.','It is created in the library and opened; the current song does not change.'):'';
+  const ok=document.getElementById('psok');
+  ok.disabled=!PS.mode;ok.textContent=PS.mode==='ly'?TR('Repartir la letra','Spread the lyrics'):TR('Crear canción','Create song');
+}
 function openLyPaste(){
-  openDlg('<h3>'+ICO('clipboard')+TR(' Pegar la letra entera</h3>',' Paste the whole lyrics</h3>')+
-    TR('<p class="acintro">Pega aquí toda la letra. Cada <b>estrofa</b> (separada por una línea en blanco) va a una caja, en el orden en que se toca la canción: las repeticiones cuentan (un Verso ×2 recibe dos estrofas); las secciones sin acordes y las intros o solos se saltan. Si una estrofa empieza con el nombre de una sección («Estribillo», «[Puente]»), va a esa. Los acordes entre corchetes —[G]— se conservan. <b>Sustituye</b> la letra que hubiera en esas secciones (↶ lo deshace).</p>','<p class="acintro">Paste all the lyrics here. Each <b>stanza</b> (separated by a blank line) goes to one box, in playing order: repeats count (a Verse ×2 gets two stanzas); sections without chords and intros or solos are skipped. If a stanza starts with the name of a section (“Chorus”, “[Bridge]”), it goes to that one. Chords in square brackets —[G]— are kept. <b>Replaces</b> the lyrics already in those sections (↶ undoes it).</p>')+
-    TR('<textarea id="lypasteta" spellcheck="false" autofocus placeholder="Verso 1&#10;primera frase…&#10;segunda frase…&#10;&#10;Estribillo&#10;…"></textarea>','<textarea id="lypasteta" spellcheck="false" autofocus placeholder="Verse 1&#10;first line…&#10;second line…&#10;&#10;Chorus&#10;…"></textarea>')+
-    TR('<div class="modalbtns"><button class="sbtn" data-dlg="close">Cancelar</button><button class="sbtn primary" data-dlg="ok">Repartir por secciones</button></div>','<div class="modalbtns"><button class="sbtn" data-dlg="close">Cancel</button><button class="sbtn primary" data-dlg="ok">Spread over the sections</button></div>'),
-    {ok:()=>{const v=document.getElementById('lypasteta').value;if(!v.trim())return;closeDlg();const n=lyDistribute(v);LY.edit=null;renderLyrics();persist();toast(n+TR(' estrofas repartidas por las secciones',' stanzas spread over the sections'));}});
-  document.getElementById('dlgbox').classList.add('lyrdlg');
+  PS.R=null;PS.mode=null;PS.name='';PS.touched=false;
+  openDlg('<h3>'+ICO('clipboard')+TR(' Pegar canción</h3>',' Paste a song</h3>')+
+    TR('<p class="acintro">Pega la canción como la copias de una web de acordes: <b>acordes encima de la letra</b>, o entre corchetes dentro de la frase (<b>[Am]Bajo la lluvia</b>, formato ChordPro). También vale solo la letra.</p>',
+       '<p class="acintro">Paste the song the way you copy it from a chord website: <b>chords above the lyrics</b>, or in square brackets inside the line (<b>[Am]Under the rain</b>, ChordPro format). Lyrics alone work too.</p>')+
+    '<div class="psed"><pre id="pshl" aria-hidden="true"></pre><textarea id="psta" spellcheck="false" wrap="off" autocapitalize="off" autocomplete="off" autocorrect="off" autofocus placeholder="'+
+      esc(TR('[Verso]\nAm              F\nBajo la lluvia de la calle del agua\n\n[Coro] x2\nF        G        Am\nY si me llamas, vuelvo','[Verse]\nAm              F\nUnder the rain on the water street\n\n[Chorus] x2\nF        G        Am\nAnd if you call me, I come back'))+'"></textarea></div>'+
+    '<div class="psres" id="psres"></div>'+
+    '<div class="drow" id="psnamerow" hidden><span class="dlab">'+TR('nombre','name')+'</span><input type="text" id="psname" value=""></div>'+
+    '<div class="psopt" id="psopt">'+
+      '<label data-m="new"><input type="radio" name="psmode" value="new">'+TR('Canción nueva con acordes y letra','New song with chords and lyrics')+'</label>'+
+      '<label data-m="ly"><input type="radio" name="psmode" value="ly">'+TR('Solo la letra, en esta canción','Only the lyrics, in this song')+'</label></div>'+
+    '<p class="pshint" id="pshint"></p>'+
+    '<div class="modalbtns"><button class="sbtn" data-dlg="close">'+TR('Cancelar','Cancel')+'</button><button class="sbtn primary" data-dlg="ok" id="psok" disabled></button></div>',
+    {ok:()=>{
+      const R=PS.R;if(!R||!PS.mode)return;
+      if(PS.mode==='ly'){
+        const txt=psLyText(R);if(!txt.trim())return;
+        closeDlg();const n=lyDistribute(txt);LY.edit=null;renderLyrics();persist();
+        toast(n+TR(' estrofas repartidas por las secciones',' stanzas spread over the sections'));return;
+      }
+      const name=uniqueSongName((document.getElementById('psname').value||'').trim()||psDefName(R));
+      const F=loadFolders(),cur=S.songId?folderOf(loadLib().find(x=>x.id===S.songId)):null;
+      const folder=(SP.lastFolder&&F.some(f=>f.id===SP.lastFolder)?SP.lastFolder:(F.find(f=>f.open)||{}).id||cur)||null;
+      closeDlg();
+      guardChange(()=>psCreate(R,name,folder));
+    }});
+  document.getElementById('dlgbox').classList.add('psdlg');
+  const ta=document.getElementById('psta'),hl=document.getElementById('pshl');
+  let t=null;
+  ta.addEventListener('input',()=>{clearTimeout(t);t=setTimeout(psRender,120);});
+  ta.addEventListener('scroll',()=>{hl.scrollTop=ta.scrollTop;hl.scrollLeft=ta.scrollLeft;});
+  document.getElementById('psname').addEventListener('input',e=>{PS.touched=true;PS.name=e.target.value;});
+  document.getElementById('psopt').addEventListener('change',e=>{if(e.target.name==='psmode'){PS.mode=e.target.value;psRender();}});
+  psRender();
 }
 (()=>{
   const body=document.getElementById('lybody');
@@ -7984,7 +8378,7 @@ function moveSelTo(v){
 let DLGACT={};
 function openDlg(html,acts){
   const w=document.getElementById('dlg'),b=document.getElementById('dlgbox');
-  b.classList.remove('acdlg','tpdlg','lyrdlg');b.innerHTML=html;DLGACT=acts||{};w.hidden=false;
+  b.classList.remove('acdlg','tpdlg','lyrdlg','psdlg');b.innerHTML=html;DLGACT=acts||{};w.hidden=false;
   const f=b.querySelector('[autofocus]');if(f){f.focus();if(f.select)f.select();}
 }
 function closeDlg(){
@@ -8702,7 +9096,8 @@ const MAN=[
   '<b>'+ICO('images')+TR(' Imágenes</b> (pestaña SET): una imagen por canción, vista simple o con diagramas, tema blanco o negro, ancho y nitidez. Se descargan en un ZIP como <b>01-Canción-Tono.png</b>, en el orden del set.',' Images</b> (SET tab): one image per song, simple view or with diagrams, white or black theme, width and sharpness. They download in a ZIP as <b>01-Song-Key.png</b>, in set order.')]},
  {id:'letra',ic:'lyrics',t:TR('Modo letra','Lyrics mode'),p:TR('La letra de la canción por secciones, con las mismas filas que el estudio.','The song\'s lyrics by section, in the same rows as the studio.'),li:[
   TR('El botón «letra» de arriba cambia entre el estudio y la letra. Cada sección es una fila, con su nombre en vertical y su color, como en el estudio.','The “lyrics” button at the top switches between the studio and the lyrics. Each section is a row, with its name upright and its colour, as in the studio.'),
-  TR('Toca una fila para activarla; tócala otra vez sobre el texto para escribir ahí mismo, una frase por línea. Se guarda solo. «Pegar letra…» reparte la letra entera por las secciones, estrofa a estrofa.','Tap a row to activate it; tap it again on the text to type right there, one phrase per line. It saves by itself. “Paste lyrics…” spreads the whole lyrics over the sections, stanza by stanza.'),
+  TR('Toca una fila para activarla; tócala otra vez sobre el texto para escribir ahí mismo, una frase por línea. Se guarda solo.','Tap a row to activate it; tap it again on the text to type right there, one phrase per line. It saves by itself.'),
+  TR('«Pegar canción…» lee lo que copias de una web de acordes: acordes encima de la letra o entre corchetes dentro de la frase ([Am]Bajo la lluvia, formato ChordPro), con sus encabezados ([Coro] x2, Verso:). Con acordes crea una <b>canción nueva</b>: cada línea de acordes es una línea de la sección (1 compás por acorde, lo cambias luego) y su frase, una línea de la letra; la tonalidad sale de los acordes y las letras iguales quedan enlazadas. Con <b>solo la letra</b>, la reparte por las secciones de la canción abierta, estrofa a estrofa.','“Paste song…” reads what you copy from a chord website: chords above the lyrics or in square brackets inside the line ([Am]Under the rain, ChordPro format), with their headings ([Chorus] x2, Verse:). With chords it creates a <b>new song</b>: each chord line is a line of the section (1 bar per chord, change it later) and its phrase, a line of the lyrics; the key comes from the chords and identical lyrics are linked. With <b>only the lyrics</b>, it spreads them over the sections of the open song, stanza by stanza.'),
   TR('Lo que se repite (×2, ×3, corchetes) es una sola fila con su ×N: se escribe una vez y vale para todas las vueltas. Si una vuelta cambia, activa la fila y toca la cadena para desvincularla: se abre en 1ª, 2ª… y cada una se escribe por separado.','What repeats (×2, ×3, brackets) is a single row with its ×N: you write it once and it counts for every pass. If one pass changes, activate the row and tap the chain to unlink it: it opens into 1st, 2nd… and each is written separately.'),
   TR('Enlazar con otra sección (un estribillo que vuelve al final, por ejemplo): en una fila vacía, «o usa la de…» copia la letra de otra y las deja enlazadas; en una fila con letra, la cadena discontinua y luego la otra sección. Si las dos letras no son iguales, eliges cuál se queda.','Link with another section (a chorus that comes back at the end, for instance): on an empty row, “or use the one from…” copies another\'s lyrics and keeps them linked; on a row with lyrics, the dashed chain and then the other section. If the two lyrics aren\'t the same, you choose which one stays.'),
   TR('Con una fila activa, un hilo la une a las demás que tienen la misma letra; si alguna queda fuera de la pantalla, «↓ 2 más» lleva hasta ella.','With a row active, a thread joins it to the others with the same lyrics; if any is off screen, “↓ 2 more” takes you there.'),
@@ -11317,7 +11712,7 @@ function normHeadH(){
    más de una el mismo día) y se copia a version.txt del repositorio (ver CLAUDE.md). En la app instalada (https)
    se compara con la publicada al abrir y al volver a la app: si hay otra, el número avisa y al tocarlo recarga
    (nunca con cambios sin guardar). Como archivo del PC (file://) solo muestra el número */
-const APP_VER='2026.12.07zd';
+const APP_VER='2026.12.08';
 (()=>{
   const el=document.getElementById('appver');if(!el)return;
   const web=location.protocol==='https:';
