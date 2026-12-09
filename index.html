@@ -5305,13 +5305,41 @@ function applyRoom(){
   try{roomIn.disconnect();}catch(e){}
   if(ROOM>0.005)roomIn.connect(roomOut._conv); /* a cero no gasta nada */
 }
+/* ── crujidos en el móvil (2026-12-10) ──
+   1) Margen: la mezcla llegaba a rozar el 100 % digital (y a veces lo pasaba) → recorte = crujido, aunque el volumen
+      del teléfono esté bajo (ese volumen va DESPUÉS). Ahora: un poco menos de nivel de entrada, un limitador de
+      verdad (rápido y duro, no un compresor suave) y, al final, un techo suave por si algo se escapa.
+   2) Trabajo: si el teléfono no llega a calcular el sonido a tiempo, se oyen chasquidos. Las notas cortadas ahora se
+      paran de verdad (srcStop), los filtros que barren se recalculan por bloques (kFilter) y los platos son muestras.
+   3) En pantallas táctiles el sonido se calcula con un poco más de colchón (latencyHint «balanced», ~20 ms). */
+function kFilter(){
+  const b=AC.createBiquadFilter();
+  try{b.frequency.automationRate='k-rate';b.Q.automationRate='k-rate';}catch(e){}
+  return b;
+}
+function srcStop(list,t){
+  if(!list)return;
+  for(const s of list){try{s.stop(Math.max(t,AC.currentTime));}catch(e){}}
+}
+function softCeil(){ /* techo suave: igual hasta −1,5 dB; por encima se curva hasta no pasar nunca de 1 */
+  const n=2048,c=new Float32Array(n),k=0.84;
+  for(let i=0;i<n;i++){const x=i/(n-1)*2-1,a=Math.abs(x);
+    c[i]=Math.sign(x)*(a<=k?a:k+(1-k)*Math.tanh((a-k)/(1-k)));}
+  return c;
+}
 function ac(){
   if(!AC){
-    AC=new (window.AudioContext||window.webkitAudioContext)();
+    const Ctx=window.AudioContext||window.webkitAudioContext;
+    const touch=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);
+    try{AC=new Ctx(touch?{latencyHint:'balanced'}:{latencyHint:'interactive'});}catch(e){AC=new Ctx();}
     master=AC.createGain();master.gain.value=S.vol;
     let out=AC.destination;
-    try{const lim=AC.createDynamicsCompressor();lim.threshold.value=-10;lim.knee.value=9;lim.ratio.value=6;lim.attack.value=0.004;lim.release.value=0.18;
-      lim.connect(AC.destination);out=lim;}catch(e){}
+    try{
+      const ceil=AC.createWaveShaper();ceil.curve=softCeil();ceil.oversample='none';ceil.connect(AC.destination);
+      const lim=AC.createDynamicsCompressor();lim.threshold.value=-6;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=0.001;lim.release.value=0.12;
+      lim.connect(ceil);
+      const trim=AC.createGain();trim.gain.value=0.8;trim.connect(lim);out=trim;
+    }catch(e){}
     master.connect(out);
     chordGain=AC.createGain();chordGain.gain.value=S.volChords;
     const b1=AC.createBiquadFilter();b1.type='peaking';b1.frequency.value=105;b1.Q.value=1.1;b1.gain.value=3;
@@ -5332,6 +5360,7 @@ function ac(){
       const sd=AC.createGain();sd.gain.value=0.5;drumGain.connect(sd);sd.connect(roomIn);
       applyRoom();
     }catch(e){roomIn=roomOut=null;}
+    try{metalPrep();}catch(e){}
   }
   if(AC.state==='suspended')AC.resume();
   return AC;
@@ -5386,7 +5415,7 @@ function playStringOsc(t,freq,str,pm){
   const o=AC.createOscillator();o.type='triangle';o.frequency.value=freq;
   const o2=AC.createOscillator();o2.type='sawtooth';o2.frequency.value=freq;o2.detune.value=4;
   const g2=AC.createGain();g2.gain.value=pm?0.18:0.28;
-  const lp=AC.createBiquadFilter();lp.type='lowpass';lp.Q.value=pm?0.7:0.4;
+  const lp=kFilter();lp.type='lowpass';lp.Q.value=pm?0.7:0.4;
   if(pm){lp.frequency.setValueAtTime(1100,t);lp.frequency.exponentialRampToValueAtTime(260,t+0.12);}
   else{lp.frequency.setValueAtTime(3000,t);lp.frequency.exponentialRampToValueAtTime(650,t+Math.max(0.2,dur*0.75));}
   const g=AC.createGain(),peak=pm?0.14:0.2;
@@ -5395,13 +5424,13 @@ function playStringOsc(t,freq,str,pm){
   const cg=AC.createGain();
   o.connect(lp);o2.connect(g2);g2.connect(lp);lp.connect(g);g.connect(cg);cg.connect(chordGain);
   o.start(t);o2.start(t);o.stop(t+dur+0.05);o2.stop(t+dur+0.05);
-  return {cg,dur};
+  return {cg,dur,srcs:[o,o2]};
 }
 function playStringKS(t,freq,str,pm){
   const midi=Math.round(69+12*Math.log2(freq/440));
   const dur=pm?0.17:Math.max(0.25,S.sustain||1.7);
   const src=AC.createBufferSource();src.buffer=ksBuffer(midi);
-  const lp=AC.createBiquadFilter();lp.type='lowpass';lp.Q.value=0.5;
+  const lp=kFilter();lp.type='lowpass';lp.Q.value=0.5;
   if(pm){lp.frequency.setValueAtTime(1500,t);lp.frequency.exponentialRampToValueAtTime(300,t+0.13);}
   else{lp.frequency.setValueAtTime(Math.min(9000,2600+freq*9),t);lp.frequency.exponentialRampToValueAtTime(Math.max(700,freq*2.2),t+Math.max(0.25,dur*0.8));}
   const g=AC.createGain(),peak=(pm?0.6:0.6)*(0.95+Math.random()*0.1); /* cada púa, un pelín distinta */
@@ -5411,7 +5440,7 @@ function playStringKS(t,freq,str,pm){
   const cg=AC.createGain();
   src.connect(lp);lp.connect(g);g.connect(cg);cg.connect(chordGain);
   src.start(t);src.stop(t+dur+0.05);
-  return {cg,dur};
+  return {cg,dur,srcs:[src]};
 }
 /* una nota de guitarra. str = nº de cuerda (0 = 6ª grave … 5 = 1ª aguda): UNA VOZ POR CUERDA,
    la nota nueva corta la que sonaba en esa cuerda, como en una guitarra de verdad.
@@ -5428,7 +5457,7 @@ function playString(t,freq,str,pm){
     const ng=AC.createGain();ng.gain.setValueAtTime(0.05,t);ng.gain.exponentialRampToValueAtTime(0.0001,t+0.025);
     n.connect(bp);bp.connect(ng);ng.connect(cg);n.start(t);n.stop(t+0.03);
   }
-  GV.push({start:t,end:t+dur+0.05,cut:cg,s:str});
+  GV.push({start:t,end:t+dur+0.05,cut:cg,s:str,srcs:v.srcs});
   if(GV.length>80){const now=AC.currentTime;for(let i=GV.length-1;i>=0;i--)if(GV[i].end<now)GV.splice(i,1);}
 }
 /* ── bajo (2026-11-12, Rodney: «un bajo que toque la fundamental del acorde, con controles como la batería») ──
@@ -5443,7 +5472,7 @@ function bassCut(t){
   for(let i=BV.length-1;i>=0;i--){const v=BV[i];
     if(v.end<AC.currentTime){BV.splice(i,1);continue;}
     if(v.cut||v.start>=t-1e-4)continue;
-    v.cut=true;v.cg.gain.setValueAtTime(1,t);v.cg.gain.linearRampToValueAtTime(0,t+0.014);}
+    v.cut=true;v.cg.gain.setValueAtTime(1,t);v.cg.gain.linearRampToValueAtTime(0,t+0.014);srcStop(v.srcs,t+0.024);}
 }
 function bassNote(t,midi,dur,vel){
   vel=vel==null?1:vel;bassCut(t);
@@ -5451,7 +5480,7 @@ function bassNote(t,midi,dur,vel){
   const o=AC.createOscillator();o.type='sawtooth';o.frequency.value=f;
   const o2=AC.createOscillator();o2.type='sine';o2.frequency.value=f;
   const o3=AC.createOscillator();o3.type='triangle';o3.frequency.value=f*2;
-  const lp=AC.createBiquadFilter();lp.type='lowpass';lp.Q.value=1.2;
+  const lp=kFilter();lp.type='lowpass';lp.Q.value=1.2;
   lp.frequency.setValueAtTime(Math.min(1500,f*16),t);lp.frequency.exponentialRampToValueAtTime(Math.max(190,f*3.4),t+0.18);
   const gs=AC.createGain();gs.gain.value=0.5;const g2=AC.createGain();g2.gain.value=0.8;const g3=AC.createGain();g3.gain.value=0.16;
   const g=AC.createGain(),pk=0.42*vel;
@@ -5462,7 +5491,7 @@ function bassNote(t,midi,dur,vel){
   const cg=AC.createGain();
   o.connect(gs);gs.connect(lp);o3.connect(g3);g3.connect(lp);lp.connect(g);o2.connect(g2);g2.connect(g);g.connect(cg);cg.connect(bassGain);
   [o,o2,o3].forEach(x=>{x.start(t);x.stop(t+d+0.25);});
-  BV.push({start:t,end:t+d+0.25,cg,cut:false});
+  BV.push({start:t,end:t+d+0.25,cg,cut:false,srcs:[o,o2,o3]});
 }
 /* nota del bajo de un acorde de la canción (clase de nota 0–11) y su quinta (justa, ♭5 o ♯5 según el acorde) */
 function bassPcOf(sl){
@@ -5512,6 +5541,7 @@ function cutWhere(test,t,fade){
     if(v.cutAt!=null||v.end<=t||v.start>=t-1e-4||!test(v))continue; /* ya cortada, ya acabada, o empieza después */
     v.cutAt=t;
     v.cut.gain.setValueAtTime(1,t);v.cut.gain.linearRampToValueAtTime(0,t+fade);
+    srcStop(v.srcs,t+fade+0.01); /* ya en silencio: deja de calcularse (antes seguía sonando «a cero» hasta su final) */
   }
 }
 /* el silencio (N.C.) corta todas las cuerdas en el instante t */
@@ -5572,7 +5602,7 @@ function hat(t,vol){vol=vol||0.22;
 let OHV=null; /* el último charles abierto, para cerrarlo */
 function chokeOH(t){
   if(!OHV||OHV.cut||OHV.start>=t-1e-4||OHV.end<=t)return;
-  OHV.cut=true;OHV.g.gain.setValueAtTime(1,t);OHV.g.gain.linearRampToValueAtTime(0,t+0.02);}
+  OHV.cut=true;OHV.g.gain.setValueAtTime(1,t);OHV.g.gain.linearRampToValueAtTime(0,t+0.02);srcStop([OHV.s],t+0.03);}
 function hatOpen(t,vol){vol=vol==null?1:vol;
   chokeOH(t);
   const s=dNoise(t,0.45);
@@ -5581,10 +5611,33 @@ function hatOpen(t,vol){vol=vol==null?1:vol;
   const g=AC.createGain();dEnv(g,t,0.2*vol,0.38);
   const cg=AC.createGain();
   s.connect(hp);hp.connect(pk);pk.connect(g);g.connect(cg);cg.connect(dOut());
-  OHV={g:cg,start:t,end:t+0.45,cut:false};}
-/* banco de ondas cuadradas desafinadas entre sí = sonido metálico (platos) */
+  OHV={g:cg,s,start:t,end:t+0.45,cut:false};}
+/* banco de ondas cuadradas desafinadas entre sí = sonido metálico (platos).
+   2026-12-10: las 6 cuadradas + su filtro se calculan UNA vez por plato en una muestra (METAL) y cada golpe es
+   solo esa muestra con su envolvente: el mismo sonido, con muchísimo menos trabajo para el móvil (cada charles
+   eran 8 piezas de sonido funcionando a la vez; el ride y el crash, casi 1 s cada uno). Mientras la muestra no
+   esté lista (los primeros milisegundos), suena como antes. */
+const METAL={buf:new Map(),busy:false};
+const METAL_KINDS=[[540,0.035,8200],[420,0.9,7000],[330,1.2,5500]]; /* charles · ride · crash */
+function metalPrep(){
+  if(METAL.busy||METAL.buf.size||!AC)return;
+  const OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!OAC)return;
+  METAL.busy=true;
+  METAL_KINDS.forEach(([base,dur,hpf])=>{
+    try{
+      const sr=AC.sampleRate,c=new OAC(1,Math.ceil(sr*(dur+0.05)),sr);
+      const hp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=hpf;hp.connect(c.destination);
+      [1,1.342,1.2312,1.6532,1.9523,2.1523].forEach(r=>{const o=c.createOscillator();o.type='square';o.frequency.value=base*r;o.connect(hp);o.start(0);});
+      const p=c.startRendering();
+      if(p&&p.then)p.then(b=>METAL.buf.set(base+'|'+dur+'|'+hpf,b)).catch(()=>{});
+      else c.oncomplete=e=>METAL.buf.set(base+'|'+dur+'|'+hpf,e.renderedBuffer);
+    }catch(e){}
+  });
+}
 function metal(t,base,dur,peak,hpf){
   const g=AC.createGain();dEnv(g,t,peak,dur);
+  const mb=METAL.buf.get(base+'|'+dur+'|'+hpf);
+  if(mb){const s=AC.createBufferSource();s.buffer=mb;s.connect(g);g.connect(dOut());s.start(t);s.stop(t+dur+0.05);return;}
   const hp=AC.createBiquadFilter();hp.type='highpass';hp.frequency.value=hpf;
   hp.connect(g);g.connect(dOut());
   [1,1.342,1.2312,1.6532,1.9523,2.1523].forEach(r=>{
@@ -11713,7 +11766,7 @@ function normHeadH(){
    más de una el mismo día) y se copia a version.txt del repositorio (ver CLAUDE.md). En la app instalada (https)
    se compara con la publicada al abrir y al volver a la app: si hay otra, el número avisa y al tocarlo recarga
    (nunca con cambios sin guardar). Como archivo del PC (file://) solo muestra el número */
-const APP_VER='2026.12.08b';
+const APP_VER='2026.12.10';
 (()=>{
   const el=document.getElementById('appver');if(!el)return;
   const web=location.protocol==='https:';
