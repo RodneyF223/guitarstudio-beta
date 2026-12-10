@@ -1202,7 +1202,6 @@
   .lkrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
   .lktools label{display:inline-flex;align-items:center;gap:5px;color:var(--mut);font-weight:600}
   .lktools input[type=number]{width:58px;padding:4px 6px;border:1px solid var(--line);border-radius:2px;background:var(--panel);color:var(--ink);font-family:var(--font-n);font-size:14px}
-  .lktools input[type=text]{flex:1;min-width:150px;padding:5px 9px;border:1px solid var(--line);border-radius:2px;background:var(--panel);color:var(--ink);font-size:13px}
   .lktools select{padding:4px 8px;border:1px solid var(--line);border-radius:2px;background-color:var(--panel);color:var(--ink);font-size:13px}
   .lkbtn{padding:6px 13px;border-radius:2px;border:1.5px solid var(--line2);background:var(--panel);color:var(--ink);font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:5px}
   .lkbtn.lkt{min-width:40px;justify-content:center;font-family:var(--font-n);font-weight:700;padding:6px 10px}
@@ -11386,7 +11385,6 @@ function renderLickEd(){
   t+='</div><div class="lkrow">'+
     '<label>pos <input type="number" id="lkpos" min="1" max="15" value="'+(LK.cur.pos||1)+'"></label>'+
     TR('<label>trastes <select id="lknf">','<label>frets <select id="lknf">')+[4,5,6].map(n=>'<option value="'+n+'"'+(n===(LK.cur.nf||5)?' selected':'')+'>'+n+'</option>').join('')+'</select></label>'+
-    TR('<input type="text" id="lkname" placeholder="nombre del lick (Intro, Solo 1…)" value="','<input type="text" id="lkname" placeholder="lick name (Intro, Solo 1…)" value="')+esc(LK.cur.name||'')+'">'+
     TR('<button class="lkbtn" id="lkundo" title="Deshacer el último cambio del dibujo (Ctrl+Z)">','<button class="lkbtn" id="lkundo" title="Undo the last change to the drawing (Ctrl+Z)">')+ICO('undo-2')+'</button>'+
     TR('<button class="lkbtn" id="lkclear" title="Borra el dibujo (no toca la canción)">','<button class="lkbtn" id="lkclear" title="Clears the drawing (doesn\'t touch the song)">')+ICO('eraser')+TR(' limpiar</button>',' clear</button>')+
     TR('<button class="sbtn primary" id="lkadd" title="Añade este diagrama a la sección activa de la canción">','<button class="sbtn primary" id="lkadd" title="Add this diagram to the active section of the song">')+ICO('plus')+' a «'+esc(S.sections[S.active]?S.sections[S.active].name:'')+'»</button>'+
@@ -11467,7 +11465,6 @@ document.getElementById('lktools').addEventListener('change',e=>{
     if(LK.selG)LK.selG=LK.selG.filter(ok);
     renderLickEd();
   }
-  else if(e.target.id==='lkname'){LK.cur.name=e.target.value.trim();}
 });
 document.addEventListener('keydown',e=>{
   if(!LK.selG)return;
@@ -11766,7 +11763,7 @@ function normHeadH(){
    más de una el mismo día) y se copia a version.txt del repositorio (ver CLAUDE.md). En la app instalada (https)
    se compara con la publicada al abrir y al volver a la app: si hay otra, el número avisa y al tocarlo recarga
    (nunca con cambios sin guardar). Como archivo del PC (file://) solo muestra el número */
-const APP_VER='2026.12.10';
+const APP_VER='2026.12.11';
 (()=>{
   const el=document.getElementById('appver');if(!el)return;
   const web=location.protocol==='https:';
