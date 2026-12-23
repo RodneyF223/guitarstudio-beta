@@ -1000,6 +1000,9 @@
   #ana .ana{display:block;width:100%;height:auto;overflow:visible;font-family:var(--font-d);font-weight:800;user-select:none;-webkit-user-select:none}
   #ana .an-r{font-family:var(--font-n);font-weight:600}
   #ana .an-iv{pointer-events:none}
+  #ana .an-tip{pointer-events:none}
+  #ana .an-tip rect{fill:var(--ink)}
+  #ana .an-tip text{fill:var(--bg)}
   #ana .an-l{fill:none;stroke-width:1.8;opacity:.45;pointer-events:none;transition:opacity .12s,stroke-width .12s}
   #ana .an-l.hot{opacity:1;stroke-width:2.6}
   #ana .an-note{cursor:pointer;touch-action:manipulation;outline:none;transform-box:fill-box;transform-origin:center;transition:transform .1s ease-out}
@@ -1090,10 +1093,6 @@
   #voicings .vsmall{grid-template-columns:repeat(auto-fill,minmax(calc(var(--mx)*104px + (var(--mx) - 1)*5px),1fr))}
   #voicings .dg-lg{width:104px}
   #vhead .vhint{display:none}
-  #vhead .vmapw{flex:1 1 360px;min-width:280px;max-width:620px;margin-left:auto}
-  #vhead .vmap{max-width:none}
-  @media (max-width:540px){#vhead .vmapw{flex-basis:100%;max-width:none;margin-left:0}}
-  @media (min-width:541px) and (max-width:900px){#vhead .vmapw{max-width:460px;margin:0 auto}} /* en vertical va debajo: más bajo */
   .vsec.fold .vgrid,.vsec.fold .vtri{display:none}
   .vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px;padding-top:10px}
   .vsmall{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(var(--mx)*128px + (var(--mx) - 1)*10px),1fr));gap:12px 22px;padding-top:10px}
@@ -3719,7 +3718,7 @@ function cagedTag(L){
   return TR('<span class="vcaged" title="Forma ','<span class="vcaged" title="Shape ')+L+TR(' del sistema CAGED">',' of the CAGED system">')+'CAGED'.split('').map(x=>x===L?'<b>'+x+'</b>':'<i>'+x+'</i>').join('')+'</span>';
 }
 /* ════════ análisis del acorde (2026-12-23, Rodney) ════════
-   Junto al nombre del acorde, dos filas: ARRIBA cómo se construye (cada nota una vez, por grados, con el intervalo entre
+   Junto al nombre del acorde, dos filas (los intervalos entre vecinas solo arriba): ARRIBA cómo se construye (cada nota una vez, por grados, con el intervalo entre
    vecinas; la que la postura no toca queda con la caja vacía) y ABAJO cómo se toca esa postura (las seis cuerdas, de la
    6ª a la 1ª; la nota al aire va en el círculo de la cuerda; una leve altura según el traste, sin números). Una curva
    tenue une cada nota de arriba con sus cuerdas. Se analiza el voicing de partida o el último diagrama que se toque.
@@ -3783,10 +3782,6 @@ function anaSVG(ch,v){
   }
   /* 3 · intervalos (solo el nombre) */
   for(let k=1;k<T.length;k++)s+=txt((TX(k-1)+TX(k))/2,23,iv(offs[k]-offs[k-1]),tstep<STEP?11:12,'var(--mut)','an-iv');
-  let prev=null;
-  str.forEach(q=>{if(!q)return;const x=X(q.i),y=q.f?Y(q.f)+16:CY;
-    if(prev)s+=txt((prev.x+x)/2,(prev.y+y)/2+4,iv(q.midi-prev.midi),x-prev.x>STEP?12:11.5,'var(--mut)','an-iv');
-    prev={x,y,midi:q.midi};});
   /* 4 · la receta */
   T.forEach(([sm,r],k)=>{const name=anaName(ch.pc+sm,r,ch.flat),out=!!v&&!str.some(q=>q&&q.k===k);
     s+='<g class="an-note an-top" data-k="'+k+'" data-ear="'+sm+'" data-m="'+tm[k]+'"'+btn(name+' '+r+(out?TR(', no suena en esta postura',', not played in this shape'):''))+'>'+chip(TX(k),2,name,r,out)+'</g>';});
@@ -3850,12 +3845,6 @@ function renderVoicings(){
     {k:'x',t:TR('Otras','Other'),ids:B.x}
   ].filter(f=>f.ids.length);
   fams.forEach((f,n)=>{f.n=n+1;});
-  /* mapa del mástil: una barra por forma CAGED del apartado «por el mástil» */
-  const nf=fams.find(f=>f.k==='neck');
-  const bars=nf?nf.ids.filter(i=>vFam(VOICINGS[i])!=='open').map(i=>{const v=VOICINGS[i],L=SHP[v._m.fam]||'';
-    return {k:'neck',n:nf.n,t:TR('forma ','shape '),sh:L,bar:L?TR('forma ','shape ')+L:fretTxt(v),lo:lowF(v),hi:hiF(v)};}):[];
-  /* el mini-mástil va junto a las notas del acorde (cabecera): ahorra una franja entera */
-  vh.insertAdjacentHTML('beforeend','<div class="vmapw">'+vMapHTML(bars)+'</div>');
   let h='';
   fams.forEach(f=>{
     const fold=!foldOpen('v-'+f.k,true),n=f.ids.length;
@@ -3986,11 +3975,6 @@ function renderGenVoicings(ch){
   drawAna();
 }
 /* plegar / desplegar secciones y saltar desde el mini-mástil (sin redibujar el panel) */
-document.getElementById('vhead').addEventListener('click',e=>{
-  const j=e.target.closest('[data-vjump]');if(!j)return;
-  const sec=document.getElementById('vsec-'+j.dataset.vjump);if(!sec)return;
-  if(sec.classList.contains('fold'))vSetFold(sec,j.dataset.vjump,false);
-  sec.scrollIntoView({behavior:'smooth',block:'start'});});
 function vSetFold(sec,k,fold,solo){
   /* al recoger estando dentro (la cabecera pegada arriba), la página se coloca en la cabecera: no salta */
   const st=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--vstick'))||0;
@@ -6794,7 +6778,7 @@ function updateStrip(rb){
    la fundamental; en una nota de la cabecera: esa nota sola. Cada nota que suena se marca en la cabecera.
    Las notas van con temporizadores (no programadas en el audio) para que un clic nuevo corte lo anterior en el acto. */
 const EAR={t:[],card:null};
-function earStop(){EAR.t.forEach(clearTimeout);EAR.t=[];EAR.card=null;anaClear();}
+function earStop(){EAR.t.forEach(clearTimeout);EAR.t=[];EAR.card=null;anaClear();document.querySelectorAll('#ana .an-tip').forEach(x=>x.remove());}
 function anaClear(){document.querySelectorAll('#vhead .an-note.ping,#vhead .an-l.hot,.dgn.ping').forEach(x=>x.classList.remove('ping','hot'));}
 function earPing(pc,str){
   anaClear();
@@ -6828,8 +6812,26 @@ function earChord(ch){
 }
 /* tocar una nota del análisis: abajo, esa cuerda en su octava; arriba, todas las cuerdas donde suena, de grave a aguda
    (si la postura no la tiene, la nota de la receta) */
+const ANA_NAME={'1':TR('fundamental','root'),'♭9':TR('novena menor','minor ninth'),'2':TR('segunda mayor','major second'),'9':TR('novena mayor','major ninth'),
+  '♯9':TR('novena aumentada','augmented ninth'),'♭3':TR('tercera menor','minor third'),'3':TR('tercera mayor','major third'),'4':TR('cuarta','fourth'),
+  '11':TR('oncena','eleventh'),'♯11':TR('oncena aumentada','augmented eleventh'),'♭5':TR('quinta disminuida','diminished fifth'),'5':TR('quinta justa','perfect fifth'),
+  '♯5':TR('quinta aumentada','augmented fifth'),'♭13':TR('trecena menor','minor thirteenth'),'6':TR('sexta mayor','major sixth'),'13':TR('trecena','thirteenth'),
+  '°7':TR('séptima disminuida','diminished seventh'),'♭7':TR('séptima menor','minor seventh'),'7':TR('séptima mayor','major seventh')};
+/* el rótulo sale en el hueco entre las dos filas, encima o debajo de la nota tocada */
+function anaTip(g){
+  const svg=g.closest('svg'),el=g.querySelector('.an-r');if(!svg||!el)return;
+  const role=el.textContent,box=g.getBBox(),W=svg.viewBox.baseVal.width,NS='http://www.w3.org/2000/svg';
+  const tip=document.createElementNS(NS,'g'),rc=document.createElementNS(NS,'rect'),tx=document.createElementNS(NS,'text');
+  tip.setAttribute('class','an-tip');tx.setAttribute('text-anchor','middle');tx.setAttribute('font-size','13');
+  tx.textContent=role+' · '+(ANA_NAME[role]||role);
+  tip.appendChild(rc);tip.appendChild(tx);svg.appendChild(tip);
+  const w=tx.getComputedTextLength()+16,x=Math.max(w/2+1,Math.min(W-w/2-1,box.x+box.width/2));
+  tx.setAttribute('x',x);tx.setAttribute('y',61);
+  rc.setAttribute('x',x-w/2);rc.setAttribute('y',46);rc.setAttribute('width',w);rc.setAttribute('height',22);rc.setAttribute('rx',3);
+  EAR.t.push(setTimeout(()=>tip.remove(),2000));
+}
 function anaPlay(g){
-  earStop();
+  earStop();anaTip(g);
   const own=g.classList.contains('an-str'),str=own?[g]:[...document.querySelectorAll('#vhead .an-str[data-k="'+g.dataset.k+'"]')];
   const list=str.length?str.map(x=>({midi:+x.dataset.m,str:+x.dataset.s})):[{midi:+g.dataset.m+0,str:null}];
   list.forEach((n,i)=>{const go=()=>{earNote(n.midi,n.str);
@@ -11883,7 +11885,7 @@ function normHeadH(){
    más de una el mismo día) y se copia a version.txt del repositorio (ver CLAUDE.md). En la app instalada (https)
    se compara con la publicada al abrir y al volver a la app: si hay otra, el número avisa y al tocarlo recarga
    (nunca con cambios sin guardar). Como archivo del PC (file://) solo muestra el número */
-const APP_VER='2026.12.23';
+const APP_VER='2026.12.23b';
 (()=>{
   const el=document.getElementById('appver');if(!el)return;
   const web=location.protocol==='https:';
