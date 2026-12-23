@@ -1024,9 +1024,6 @@
   .vhint{font-size:12px;color:var(--mut);flex-basis:100%}
   /* panel de voicings agrupado por forma (2026-10-09) */
   #voicings{display:flex;flex-direction:column;gap:16px;padding:2px;container-type:inline-size}
-  .vmap{display:block;width:100%;max-width:600px;height:auto}
-  .vmapbar{cursor:pointer}
-  .vmapbar:hover rect{fill:var(--mut2)}
   .vsec{scroll-margin-top:84px}
   .vsec-h{display:flex;align-items:center;gap:8px 10px;width:100%;padding:0 0 7px;border:0;border-bottom:1.5px solid var(--line2);
     background:none;color:var(--ink);text-align:left;font-family:var(--font-n)}
@@ -3625,7 +3622,7 @@ function tkCable(anim){
 /* ════════ voicings panel ════════ */
 /* Agrupado por FORMA / zona del mástil (2026-10-09): abierto · raíz 6ª (forma E) · raíz 5ª (forma A) · raíz 4ª
    (forma D7, solo en los 7) · tríadas en tabla 2×3. Cada tensión va con la forma de la que sale; lo que cae en el
-   traste 0 va con el abierto. Arriba, un mini-mástil (0–15) con dónde cae cada forma: tocarlo lleva a su sección.
+   traste 0 va con el abierto.
    Las tarjetas llevan etiqueta corta (_m.short); en la progresión se sigue guardando el vname completo de siempre.
    Secciones plegables: se recuerda en gc-fold (ver «desplegables» aquí debajo). */
 const VBASE_TONES={maj:['1','3','5'],min:['1','♭3','5'],dom7:['1','3','5','♭7'],dim:['1','♭3','♭5']};
@@ -3676,25 +3673,6 @@ function vMiniSVG(v){
   for(let j=0;j<5;j++)s+='<line x1="1.5" y1="'+(2+j*4.25)+'" x2="15.5" y2="'+(2+j*4.25)+'"/>';
   s+='</g>'+(b===1?'<rect x="1.5" y="1" width="14" height="1.8" fill="currentColor"/>':'');
   v.frets.forEach((fr,i)=>{if(fr>0&&fr-b<4)s+='<circle cx="'+(1.5+i*2.8)+'" cy="'+(4.1+(fr-b)*4.25)+'" r="1.45" fill="currentColor"/>';});
-  return s+'</svg>';
-}
-/* mini-mástil: una barra por forma, en su zona (trastes 0–20) */
-function vMapHTML(fams){
-  const L=fams.filter(f=>f.bar);if(!L.length)return '';
-  const X0=4,NUT=30,CW=30,LH=19,GP=5,TOP=18,W=NUT+VMAX*CW+2,H=TOP+L.length*(LH+GP);
-  const fx=n=>n<=0?X0:NUT+(n-1)*CW, fx2=n=>n<=0?NUT:NUT+Math.min(n,VMAX)*CW;
-  const mono=' font-family="IBM Plex Mono,Consolas,monospace"';
-  let s='<svg class="vmap" viewBox="0 0 '+W+' '+H+TR('" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Dónde cae cada forma en el mástil">','" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Where each shape falls on the neck">')+
-    '<text x="'+((X0+NUT)/2)+'" y="12" font-size="11.5" fill="var(--mut)" text-anchor="middle"'+mono+'>0</text>';
-  INLAY_FRETS.filter(n=>n<=VMAX).forEach(n=>{
-    s+='<rect x="'+fx(n)+'" y="'+(TOP-3)+'" width="'+CW+'" height="'+(H-TOP+3)+'" fill="'+(n===12?'var(--inlay12)':'var(--inlay)')+'"/>'+
-      '<text x="'+(fx(n)+CW/2)+'" y="12" font-size="11.5" fill="var(--mut)" text-anchor="middle"'+mono+'>'+n+'</text>';});
-  for(let n=1;n<=VMAX;n++)s+='<line x1="'+fx2(n)+'" y1="'+(TOP-3)+'" x2="'+fx2(n)+'" y2="'+H+'" stroke="var(--line)" stroke-width="1"/>';
-  s+='<rect x="'+(NUT-2.5)+'" y="'+(TOP-3)+'" width="3" height="'+(H-TOP+3)+'" fill="var(--ink)"/>';
-  L.forEach((f,j)=>{const y=TOP+j*(LH+GP),tw=String(f.bar).length*7.3+12; /* la barra nunca más corta que su nombre */
-    const bw=Math.max(fx2(f.hi)-1-(fx(f.lo)+1),tw,20),x1=Math.min(fx(f.lo)+1,W-bw-1);
-    s+='<g class="vmapbar" data-vjump="'+f.k+TR('"><title>Ir a ','"><title>Go to ')+esc(f.t+(f.sh||''))+'</title><rect x="'+x1+'" y="'+y+'" width="'+bw+'" height="'+LH+'" fill="var(--ink)"/>'+
-      '<text x="'+(x1+6)+'" y="'+(y+13.6)+'" font-size="12" font-weight="700" fill="var(--panel)"'+mono+'>'+esc(f.bar)+'</text></g>';}); /* 2026-12-08 (Rodney): sin el «1 ·» del apartado: todas las formas son del 1 y cortaba el texto */
   return s+'</svg>';
 }
 /* Sistema CAGED: las 5 formas abiertas (C·A·G·E·D) como plantillas movibles. [cuerda de la raíz, trastes respecto a
@@ -3962,13 +3940,12 @@ function renderGenVoicings(ch){
   const G={};VOICINGS.forEach((v,i)=>{(G[v._m.fam]=G[v._m.fam]||[]).push(i);});
   Object.keys(G).forEach(k=>G[k].sort((a,b)=>VOICINGS[a]._m.z-VOICINGS[b]._m.z||VOICINGS[b]._m.ns-VOICINGS[a]._m.ns));
   const bn=ch.fbass!=null?' ('+nName(ch.fbass,ch.flat)+')':'';
-  const fams=[{k:'open',t:TR('Posición abierta','Open position'),bar:TR('abierto','open')},{k:'r6',t:TR('Bajo','Bass')+bn+TR(' en la 6ª',' on the 6th'),bar:TR('bajo 6ª','bass 6th')},{k:'r5',t:TR('Bajo','Bass')+bn+TR(' en la 5ª',' on the 5th'),bar:TR('bajo 5ª','bass 5th')},
-    {k:'r4',t:TR('Bajo','Bass')+bn+TR(' en la 4ª',' on the 4th'),bar:TR('bajo 4ª','bass 4th')},{k:'r3',t:TR('Bajo','Bass')+bn+TR(' en la 3ª',' on the 3rd'),bar:TR('bajo 3ª','bass 3rd')},{k:'inv',t:TR('Con otro bajo · inversiones','With another bass · inversions')}].filter(f=>G[f.k]);
+  const fams=[{k:'open',t:TR('Posición abierta','Open position')},{k:'r6',t:TR('Bajo','Bass')+bn+TR(' en la 6ª',' on the 6th')},{k:'r5',t:TR('Bajo','Bass')+bn+TR(' en la 5ª',' on the 5th')},
+    {k:'r4',t:TR('Bajo','Bass')+bn+TR(' en la 4ª',' on the 4th')},{k:'r3',t:TR('Bajo','Bass')+bn+TR(' en la 3ª',' on the 3rd')},{k:'inv',t:TR('Con otro bajo · inversiones','With another bass · inversions')}].filter(f=>G[f.k]);
   fams.forEach((f,n)=>{f.n=n+1;let lo=99,hi=0;
     G[f.k].forEach(i=>VOICINGS[i].frets.forEach(fr=>{if(fr>0){lo=Math.min(lo,fr);hi=Math.max(hi,fr);}}));
-    f.lo=(f.k==='open'||lo===99)?0:lo;f.hi=hi;f.pos=f.lo===f.hi?TR('traste ','fret ')+f.lo:TR('trastes ','frets ')+f.lo+'–'+f.hi;
-    if(f.k==='inv')f.bar=null;});
-  let h=vMapHTML(fams);
+    f.lo=(f.k==='open'||lo===99)?0:lo;f.hi=hi;f.pos=f.lo===f.hi?TR('traste ','fret ')+f.lo:TR('trastes ','frets ')+f.lo+'–'+f.hi;});
+  let h='';
   fams.forEach(f=>{
     const fold=!foldOpen('v-'+f.k,true),n=G[f.k].length;
     h+='<div class="vsec'+(fold?' fold':'')+'" id="vsec-'+f.k+'">'+
@@ -3979,7 +3956,7 @@ function renderGenVoicings(ch){
   vv.innerHTML=h;
   drawAna();
 }
-/* plegar / desplegar secciones y saltar desde el mini-mástil (sin redibujar el panel) */
+/* plegar / desplegar secciones (sin redibujar el panel) */
 function vSetFold(sec,k,fold,solo){
   /* al recoger estando dentro (la cabecera pegada arriba), la página se coloca en la cabecera: no salta */
   const st=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--vstick'))||0;
@@ -3993,10 +3970,6 @@ function vSetFold(sec,k,fold,solo){
 document.getElementById('voicings').addEventListener('click',e=>{
   const fb=e.target.closest('[data-vfold]');
   if(fb){const sec=fb.closest('.vsec');vSetFold(sec,fb.dataset.vfold,!sec.classList.contains('fold'));return;}
-  const j=e.target.closest('[data-vjump]');
-  if(j){const sec=document.getElementById('vsec-'+j.dataset.vjump);if(!sec)return;
-    if(sec.classList.contains('fold'))vSetFold(sec,j.dataset.vjump,false);
-    sec.scrollIntoView({behavior:'smooth',block:'start'});}
 });
 
 /* ════════ diapasón · intervalos ════════ */
@@ -11892,7 +11865,7 @@ function normHeadH(){
    más de una el mismo día) y se copia a version.txt del repositorio (ver CLAUDE.md). En la app instalada (https)
    se compara con la publicada al abrir y al volver a la app: si hay otra, el número avisa y al tocarlo recarga
    (nunca con cambios sin guardar). Como archivo del PC (file://) solo muestra el número */
-const APP_VER='2026.12.23c';
+const APP_VER='2026.12.23d';
 (()=>{
   const el=document.getElementById('appver');if(!el)return;
   const web=location.protocol==='https:';
