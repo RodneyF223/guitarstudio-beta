@@ -990,19 +990,27 @@
   .vfchk{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mut2);cursor:pointer}
   .vfnote{font-size:13px;color:var(--mut2)}
   .vfexit{margin-left:auto;font-weight:600;font-family:var(--font-b);color:var(--mut2)}
-  .tone.topt{opacity:.5}
   @media (max-width:700px){.vfrow{flex-direction:column;gap:4px}.vfrow>.vflab{padding-top:0;width:auto}}
   .vbadge{display:inline-flex;flex-direction:column;align-items:center;padding:6px 16px;border-radius:0;color:var(--on);font-family:var(--font-d);
     border:1.5px solid var(--line2);box-shadow:3px 3px 0 0 var(--line2)}
   .vbadge .deg{font-size:11px;font-style:italic;font-weight:800}
   .vbadge .nm{font-size:24px;font-weight:900;font-stretch:115%;letter-spacing:-.02em;line-height:1}
-  .tones{display:flex;gap:6px;align-items:center}
-  .tone{display:flex;flex-direction:column;align-items:center;min-width:38px;padding:3px 7px;border-radius:0;color:var(--on);font-family:var(--font-d)}
-  .tone .n{font-size:15px;font-weight:800;line-height:1.1}
-  /* oído (2026-11-16): el nombre y las notas se tocan; la nota que suena se levanta y se recuadra */
-  #vhead .vbadge[data-earall],#vhead .tone[data-ear]{cursor:pointer;touch-action:manipulation;transition:transform .12s ease-out,box-shadow .12s ease-out}
-  #vhead .vbadge[data-earall]:active,#vhead .tone[data-ear]:active{transform:scale(.96)}
-  #vhead .tone.ping{transform:translateY(-4px);box-shadow:0 0 0 2.5px var(--ink)}
+  /* análisis del acorde (2026-12-23) */
+  #ana{flex:0 1 420px;min-width:0}
+  #ana .ana{display:block;width:100%;height:auto;overflow:visible;font-family:var(--font-d);font-weight:800;user-select:none;-webkit-user-select:none}
+  #ana .an-r{font-family:var(--font-n);font-weight:600}
+  #ana .an-iv{pointer-events:none}
+  #ana .an-l{fill:none;stroke-width:1.8;opacity:.45;pointer-events:none;transition:opacity .12s,stroke-width .12s}
+  #ana .an-l.hot{opacity:1;stroke-width:2.6}
+  #ana .an-note{cursor:pointer;touch-action:manipulation;outline:none;transform-box:fill-box;transform-origin:center;transition:transform .1s ease-out}
+  #ana .an-note:active{transform:scale(.94)}
+  #ana .an-note.ping{transform:scale(1.14)}
+  #ana .an-note.ping>rect,#ana .an-note.ping>circle,#ana .an-note:focus-visible>rect,#ana .an-note:focus-visible>circle{stroke:var(--ink)!important;stroke-width:2.2px}
+  #voicings .vcard.anaon{border-color:var(--ink);box-shadow:0 0 0 1.5px var(--ink)}
+  @media (max-width:540px){#ana{flex-basis:100%}}
+  /* oído (2026-11-16): el nombre y las notas se tocan */
+  #vhead .vbadge[data-earall]{cursor:pointer;touch-action:manipulation;transition:transform .12s ease-out,box-shadow .12s ease-out}
+  #vhead .vbadge[data-earall]:active{transform:scale(.96)}
   .dgn{transform-box:fill-box;transform-origin:center;transition:transform .1s ease-out}
   .dgn.ping{stroke:var(--ink);stroke-width:3.2px;transform:scale(1.28)}
   .tone .r{font-family:var(--font-n);font-size:10px;font-weight:600}
@@ -1085,6 +1093,7 @@
   #vhead .vmapw{flex:1 1 360px;min-width:280px;max-width:620px;margin-left:auto}
   #vhead .vmap{max-width:none}
   @media (max-width:540px){#vhead .vmapw{flex-basis:100%;max-width:none;margin-left:0}}
+  @media (min-width:541px) and (max-width:900px){#vhead .vmapw{max-width:460px;margin:0 auto}} /* en vertical va debajo: más bajo */
   .vsec.fold .vgrid,.vsec.fold .vtri{display:none}
   .vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px;padding-top:10px}
   .vsmall{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(var(--mx)*128px + (var(--mx) - 1)*10px),1fr));gap:12px 22px;padding-top:10px}
@@ -3709,6 +3718,101 @@ function cagedOf(v,pc,q){
 function cagedTag(L){
   return TR('<span class="vcaged" title="Forma ','<span class="vcaged" title="Shape ')+L+TR(' del sistema CAGED">',' of the CAGED system">')+'CAGED'.split('').map(x=>x===L?'<b>'+x+'</b>':'<i>'+x+'</i>').join('')+'</span>';
 }
+/* ════════ análisis del acorde (2026-12-23, Rodney) ════════
+   Junto al nombre del acorde, dos filas: ARRIBA cómo se construye (cada nota una vez, por grados, con el intervalo entre
+   vecinas; la que la postura no toca queda con la caja vacía) y ABAJO cómo se toca esa postura (las seis cuerdas, de la
+   6ª a la 1ª; la nota al aire va en el círculo de la cuerda; una leve altura según el traste, sin números). Una curva
+   tenue une cada nota de arriba con sus cuerdas. Se analiza el voicing de partida o el último diagrama que se toque.
+   Tocar una nota la hace sonar en su octava. */
+const ANA={ck:'',frets:''};
+const ANA_SM={'1':0,'♭9':1,'2':2,'9':2,'♯9':3,'♭3':3,'3':4,'4':5,'11':5,'♯11':6,'♭5':6,'5':7,'♯5':8,'♭13':8,'6':9,'13':9,'°7':9,'♭7':10,'7':11};
+const ANA_IV=LANG==='en'?['P1','m2','M2','m3','M3','P4','TT','P5','m6','M6','m7','M7','P8','m9','M9','m10','M10','P11','A11','P12','m13','M13','m14','M14','P15']
+  :['unís.','2m','2M','3m','3M','4J','TT','5J','6m','6M','7m','7M','8J','9m','9M','10m','10M','11J','11A','12J','13m','13M','14m','14M','15J'];
+function anaKey(ch){return ch.pc+':'+(ch.fq!==undefined?'q'+ch.fq+'/'+ch.fbass:ch.quality)+':'+(ch.flat?1:0);}
+function anaVoicing(){
+  const ch=S.selChord;if(!ch||!VOICINGS||!VOICINGS.length)return null;
+  return (ANA.ck===anaKey(ch)&&VOICINGS.find(v=>v.frets.join(',')===ANA.frets))||VOICINGS[0];
+}
+/* las notas de la receta: las del acorde más las que añada esta postura (color); en un sus, la 3ª deja su sitio */
+function anaFormula(ch,v){
+  const base=ch.fq!==undefined?(FQI[ch.fq]||FQI['']).t:TONE_INTS[ch.quality];
+  let T=base.map(([sm,r])=>[sm,r]);
+  if(v&&ch.fq===undefined){
+    const has=v.roles.filter((r,i)=>r&&v.frets[i]>=0);
+    has.forEach(r=>{const sm=ANA_SM[r];if(sm!==undefined&&!T.some(t=>t[0]===sm))T.push([sm,r]);});
+    const third=has.includes('3')||has.includes('♭3');
+    if(!third&&(has.includes('2')||has.includes('4')))T=T.filter(t=>t[1]!=='3'&&t[1]!=='♭3');
+    if(has.includes('♭5')||has.includes('♯5'))T=T.filter(t=>t[1]!=='5');
+    const rank=r=>parseInt(r.replace(/[^0-9]/g,''),10)||0;
+    T.sort((a,b)=>rank(a[1])-rank(b[1])||a[0]-b[0]);
+  }
+  return T;
+}
+/* la nota se escribe según su grado: un ♭7 es Si♭ (no La♯), un ♯9 lleva sostenido */
+function anaName(pc,role,flat){return nName(pc,/[♭°]/.test(role)?true:/♯/.test(role)?false:flat);}
+function anaSVG(ch,v){
+  const T=anaFormula(ch,v),capo=S.capo||0,STEP=60,W=360,R=14,CY=90,BASE=114;
+  const X=i=>30+i*STEP,tstep=Math.min(STEP,W/T.length),TX=i=>W/2+(i-(T.length-1)/2)*tstep;
+  const col=r=>ROLE_COLORS[r]||'var(--line)';
+  const n2=x=>+x.toFixed(1);
+  const txt=(x,y,t,size,fill,cls)=>'<text x="'+n2(x)+'" y="'+n2(y)+'" text-anchor="middle" font-size="'+size+'"'+(cls?' class="'+cls+'"':'')+' style="fill:'+fill+'">'+esc(t)+'</text>';
+  const iv=d=>{const a=Math.min(24,Math.abs(d));return (d<0?'↓':'')+ANA_IV[a];};
+  /* cada cuerda que suena: su nota en la receta y su altura real */
+  const str=[0,1,2,3,4,5].map(i=>{const f=v?v.frets[i]:-1;if(f<0)return null;
+    const midi=TUNING[i]+f,sm=((midi-ch.pc)%12+12)%12;let k=T.findIndex(t=>t[0]===sm);
+    const r=k>=0?T[k][1]:(v.roles[i]||'');
+    return {i,f,midi:midi+capo,k,r,name:anaName(midi,r,ch.flat),pc:midi%12};});
+  const fr=str.filter(q=>q&&q.f>0).map(q=>q.f),open=str.some(q=>q&&q.f===0);
+  const max=fr.length?Math.max(...fr):0,lo=!fr.length?1:(open&&max<=4?1:Math.min(...fr));
+  const Y=f=>BASE+Math.min(6,f-lo)*10;
+  const END=Math.max(BASE,fr.length?Y(max):BASE)+32+14,H=v?END+2:38;
+  /* la receta suena en posición cerrada desde la fundamental más grave de la postura (si no, entre Do3 y Si3) */
+  const roots=str.filter(q=>q&&q.pc===ch.pc).map(q=>q.midi),root=roots.length?Math.min(...roots):earRoot(ch);
+  let off=0;const tm=T.map((t,k)=>{if(k){const d=((t[0]-off%12)+12)%12||12;off+=d;}else off=t[0];return root+off;});
+  const offs=tm.map(m=>m-root);
+  const chip=(x,y,name,role,out)=>'<rect x="'+n2(x-18)+'" y="'+y+'" width="36" height="32" rx="2" style="'+(out?'fill:var(--bg);stroke:'+col(role)+';stroke-width:1.8':'fill:'+col(role))+'"/>'+
+    txt(x,y+15,name,14,out?'color-mix(in srgb,'+col(role)+' 70%,var(--ink))':'var(--on)','an-n')+txt(x,y+27,role,10,out?'color-mix(in srgb,'+col(role)+' 70%,var(--ink))':'var(--on)','an-r');
+  const btn=(label)=>' role="button" tabindex="0" aria-label="'+esc(label)+'"';
+  let s='<svg class="ana" viewBox="0 0 '+W+' '+H+'" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="'+TR('Análisis del acorde','Chord analysis')+'">';
+  if(v){
+    /* 1 · cuerdas */
+    for(let i=0;i<6;i++)s+='<line x1="'+X(i)+'" y1="'+(CY+R)+'" x2="'+X(i)+'" y2="'+END+'" style="stroke:var(--ink);opacity:'+(str[i]?1:.3)+'" stroke-width="'+[3.5,3,2.5,2,1.6,1.2][i]+'"/>';
+    /* 2 · curvas receta → cuerda */
+    str.forEach(q=>{if(!q||q.k<0)return;const x0=TX(q.k),y0=34,x1=q.f?X(q.i)-14:X(q.i),y1=q.f?Y(q.f):CY-R,dy=y1-y0;
+      s+='<path class="an-l" data-k="'+q.k+'" data-s="'+q.i+'" d="M'+n2(x0)+' '+y0+'C'+n2(x0)+' '+n2(y0+dy*.55)+' '+n2(x1)+' '+n2(y1-dy*.6)+' '+n2(x1)+' '+n2(y1)+'" style="stroke:color-mix(in srgb,'+col(q.r)+' 72%,var(--ink))"/>';});
+  }
+  /* 3 · intervalos (solo el nombre) */
+  for(let k=1;k<T.length;k++)s+=txt((TX(k-1)+TX(k))/2,23,iv(offs[k]-offs[k-1]),tstep<STEP?11:12,'var(--mut)','an-iv');
+  let prev=null;
+  str.forEach(q=>{if(!q)return;const x=X(q.i),y=q.f?Y(q.f)+16:CY;
+    if(prev)s+=txt((prev.x+x)/2,(prev.y+y)/2+4,iv(q.midi-prev.midi),x-prev.x>STEP?12:11.5,'var(--mut)','an-iv');
+    prev={x,y,midi:q.midi};});
+  /* 4 · la receta */
+  T.forEach(([sm,r],k)=>{const name=anaName(ch.pc+sm,r,ch.flat),out=!!v&&!str.some(q=>q&&q.k===k);
+    s+='<g class="an-note an-top" data-k="'+k+'" data-ear="'+sm+'" data-m="'+tm[k]+'"'+btn(name+' '+r+(out?TR(', no suena en esta postura',', not played in this shape'):''))+'>'+chip(TX(k),2,name,r,out)+'</g>';});
+  /* 5 · las seis cuerdas */
+  if(v)for(let i=0;i<6;i++){const q=str[i],x=X(i),S6='EADGBE'[i];
+    if(q&&q.f===0){
+      s+='<g class="an-note an-str" data-s="'+i+'" data-k="'+q.k+'" data-m="'+q.midi+'"'+btn(q.name+' '+q.r+TR(', cuerda ',', string ')+(6-i)+TR(' al aire',' open'))+'><circle cx="'+x+'" cy="'+CY+'" r="'+R+'" style="fill:'+col(q.r)+'"/>'+txt(x,CY+1,q.name,12,'var(--on)','an-n')+txt(x,CY+10,q.r,8,'var(--on)','an-r')+'</g>';
+      continue;}
+    s+='<circle cx="'+x+'" cy="'+CY+'" r="'+R+'" style="fill:var(--bg);stroke:var(--ink);opacity:'+(q?1:.4)+'" stroke-width="1.8"/>'+
+      txt(x,CY+4,S6,11,q?'var(--ink)':'var(--mut)','an-r');
+    if(q)s+='<g class="an-note an-str" data-s="'+i+'" data-k="'+q.k+'" data-m="'+q.midi+'"'+btn(q.name+' '+q.r+TR(', cuerda ',', string ')+(6-i))+'>'+chip(x,Y(q.f),q.name,q.r,false)+'</g>';
+    else s+='<rect x="'+(x-18)+'" y="'+BASE+'" width="36" height="32" rx="2" style="fill:var(--bg);stroke:var(--mut)" stroke-dasharray="3 3"/>'+txt(x,BASE+21,'×',15,'var(--mut)');
+  }
+  return s+'</svg>';
+}
+function drawAna(){
+  const el=document.getElementById('ana'),ch=S.selChord;if(!el||!ch)return;
+  const v=anaVoicing();
+  el.innerHTML=anaSVG(ch,v);
+  const k=v?v.frets.join(','):'';
+  document.querySelectorAll('#voicings .vcard').forEach(c=>{const w=VOICINGS[+c.dataset.vi];c.classList.toggle('anaon',!!w&&w.frets.join(',')===k);});
+}
+function anaShow(v){
+  if(!v||!S.selChord)return;
+  ANA.ck=anaKey(S.selChord);ANA.frets=v.frets.join(',');drawAna();
+}
 function renderVoicings(){
   const ch=S.selChord;
   const vh=document.getElementById('vhead'),vv=document.getElementById('voicings');
@@ -3716,10 +3820,9 @@ function renderVoicings(){
   if(ch.fq!==undefined){renderGenVoicings(ch);renderFinder();return;}
   renderFinder();
   VOICINGS=getVoicings(ch);
-  const tones=chordTones(ch).map((t,i)=>'<span class="tone" role="button" tabindex="0" data-ear="'+TONE_INTS[ch.quality][i][0]+'" title="'+TR('Escuchar esta nota','Hear this note')+'" style="background:'+t.color+'"><span class="n">'+esc(t.name)+'</span><span class="r">'+esc(t.role)+'</span></span>').join('');
   vh.innerHTML='<span class="vbadge '+txtOn(ch.degNum)+'" role="button" tabindex="0" data-earall="1" title="'+TR('Escuchar el acorde y luego sus notas, una a una','Hear the chord and then its notes, one by one')+'" style="background:'+ch.color+'"><span class="deg">'+esc(ch.deg)+'</span><span class="nm">'+esc(ch.label)+'</span></span>'+
-    '<div class="tones">'+tones+'</div>'+
-    '<span class="vhint">'+esc(ch.label)+' '+esc(QUAL_ES[ch.quality])+TR(' · grado ',' · degree ')+esc(ch.deg)+TR('. Clic en el nombre o en un diagrama = el acorde y luego sus notas una a una · clic en una nota = esa nota. Arrastra un diagrama o pulsa ','. Click the name or a diagram = the chord and then its notes one by one · click a note = that note. Drag a diagram or press ')+ICO('plus')+TR(' para añadirlo a la progresión.</span>',' to add it to the progression.</span>');
+    '<div id="ana"></div>'+
+    '<span class="vhint">'+esc(ch.label)+' '+esc(QUAL_ES[ch.quality])+TR(' · grado ',' · degree ')+esc(ch.deg)+TR('. Clic en el nombre o en un diagrama = el acorde y luego sus notas una a una (y el diagrama pasa al análisis) · clic en una nota = esa nota. Arrastra un diagrama o pulsa ','. Click the name or a diagram = the chord and then its notes one by one · click a note = that note. Drag a diagram or press ')+ICO('plus')+TR(' para añadirlo a la progresión.</span>',' to add it to the progression.</span>');
   const q=ch.quality,sh=VSHAPE[q]||VSHAPE.maj;
   /* 2026-11-28 · 4 apartados pensados para el músico (antes 9, varios con un solo acorde):
      1 abierto (principiante) · 2 por el mástil: las 5 formas CAGED completas, en orden de traste ·
@@ -3793,6 +3896,7 @@ function renderVoicings(){
     h+='<button class="vgrip" data-vfold="'+f.k+'" aria-label="'+TR('Recoger','Fold')+'">'+ICO('chevron-down')+'</button></div></div></div>';
   });
   vv.innerHTML=h;
+  drawAna();
 }
 /* ── buscador: barra (escribir un acorde), selector (raíz + tipo) y tensiones a mano del acorde de la escala ── */
 function fqName(pc,flat,id){return nName(pc,flat)+((FQI[id]||FQI['']).s);}
@@ -3854,14 +3958,13 @@ function renderGenVoicings(ch){
   const vh=document.getElementById('vhead'),vv=document.getElementById('voicings');
   VOICINGS=getVoicings(ch);
   const q=FQI[ch.fq]||FQI[''];
-  const tones=q.t.map(([sm,r])=>'<span class="tone'+((q.o||[]).includes(r)?' topt':'')+'" role="button" tabindex="0" data-ear="'+sm+'" style="background:'+(ROLE_COLORS[r]||'var(--line)')+'" title="'+((q.o||[]).includes(r)?TR('puede faltar · ','may be omitted · '):'')+TR('Escuchar esta nota','Hear this note')+'"><span class="n">'+esc(nName(ch.pc+sm,ch.flat))+'</span><span class="r">'+esc(r)+'</span></span>').join('');
   const key=S.minorView?nName(relMinorPc(),keyObj().flat)+TR(' menor',' minor'):keyObj().label+TR(' mayor',' major');
   vh.innerHTML='<span class="vbadge '+txtOn(ch.degNum)+'" role="button" tabindex="0" data-earall="1" title="'+TR('Escuchar el acorde y luego sus notas, una a una','Hear the chord and then its notes, one by one')+'" style="background:'+ch.color+'"><span class="deg">'+esc(ch.deg)+'</span><span class="nm">'+esc(ch.label)+'</span></span>'+
-    '<div class="tones">'+tones+'</div>'+
+    '<div id="ana"></div>'+
     '<span class="vhint">'+esc(ch.label)+' · '+esc(q.n)+' · '+esc(ch.deg)+' en '+esc(key)+'. '+
     (VOICINGS.length?VOICINGS.total+TR(' formas en el mástil',' shapes on the neck')+(VOICINGS.hidden?TR(', aquí las ',', here are the ')+(VOICINGS.length)+TR(' más cómodas',' most comfortable'):'')+'. ':'')+
-    ((q.o||[]).length?TR('Las notas tenues pueden faltar. ','Faded notes may be omitted. '):'')+TR('Clic en el nombre o en un diagrama = el acorde y luego sus notas · clic en una nota = esa nota · ','Click the name or a diagram = the chord and then its notes · click a note = that note · ')+ICO('plus')+TR(' o arrastrar = añadir a la sección activa.</span>',' or drag = add to the active section.</span>');
-  if(!VOICINGS.length){vv.innerHTML=TR('<p class="vhint">No hay ninguna forma cómoda de 4 dedos con esas notas','<p class="vhint">There is no comfortable 4-finger shape with those notes')+(ch.fbass!=null?TR(' y ese bajo',' and that bass'):'')+'.</p>';return;}
+    TR('Clic en el nombre o en un diagrama = el acorde y luego sus notas · clic en una nota = esa nota · ','Click the name or a diagram = the chord and then its notes · click a note = that note · ')+ICO('plus')+TR(' o arrastrar = añadir a la sección activa.</span>',' or drag = add to the active section.</span>');
+  if(!VOICINGS.length){drawAna();vv.innerHTML=TR('<p class="vhint">No hay ninguna forma cómoda de 4 dedos con esas notas','<p class="vhint">There is no comfortable 4-finger shape with those notes')+(ch.fbass!=null?TR(' y ese bajo',' and that bass'):'')+'.</p>';return;}
   const G={};VOICINGS.forEach((v,i)=>{(G[v._m.fam]=G[v._m.fam]||[]).push(i);});
   Object.keys(G).forEach(k=>G[k].sort((a,b)=>VOICINGS[a]._m.z-VOICINGS[b]._m.z||VOICINGS[b]._m.ns-VOICINGS[a]._m.ns));
   const bn=ch.fbass!=null?' ('+nName(ch.fbass,ch.flat)+')':'';
@@ -3880,6 +3983,7 @@ function renderGenVoicings(ch){
       '<div class="vgrid">'+G[f.k].map(i=>{const v=VOICINGS[i];return vCardHTML(v,i,v._m.short,v._m.no5?TR('<span class="voct">sin 5ª</span>','<span class="voct">no 5th</span>'):'');}).join('')+'</div></div>';
   });
   vv.innerHTML=h;
+  drawAna();
 }
 /* plegar / desplegar secciones y saltar desde el mini-mástil (sin redibujar el panel) */
 document.getElementById('vhead').addEventListener('click',e=>{
@@ -6690,13 +6794,16 @@ function updateStrip(rb){
    la fundamental; en una nota de la cabecera: esa nota sola. Cada nota que suena se marca en la cabecera.
    Las notas van con temporizadores (no programadas en el audio) para que un clic nuevo corte lo anterior en el acto. */
 const EAR={t:[],card:null};
-function earStop(){EAR.t.forEach(clearTimeout);EAR.t=[];EAR.card=null;document.querySelectorAll('#vhead .tone.ping,.dgn.ping').forEach(x=>x.classList.remove('ping'));}
+function earStop(){EAR.t.forEach(clearTimeout);EAR.t=[];EAR.card=null;anaClear();}
+function anaClear(){document.querySelectorAll('#vhead .an-note.ping,#vhead .an-l.hot,.dgn.ping').forEach(x=>x.classList.remove('ping','hot'));}
 function earPing(pc,str){
-  document.querySelectorAll('#vhead .tone.ping,.dgn.ping').forEach(x=>x.classList.remove('ping'));
+  anaClear();
   if(str!=null&&EAR.card){const d=EAR.card.querySelector('.dgn[data-s="'+str+'"]');if(d){void d.getBoundingClientRect();d.classList.add('ping');}}
   if(pc==null||!S.selChord)return;
-  const ch=S.selChord,el=[...document.querySelectorAll('#vhead .tone[data-ear]')].find(x=>((ch.pc+(+x.dataset.ear))%12+12)%12===pc);
-  if(el){void el.offsetWidth;el.classList.add('ping');}
+  const ch=S.selChord,el=[...document.querySelectorAll('#vhead .an-top')].find(x=>((ch.pc+(+x.dataset.ear))%12+12)%12===pc);
+  if(el)el.classList.add('ping');
+  if(str!=null){document.querySelectorAll('#vhead .an-str[data-s="'+str+'"],#vhead .an-l[data-s="'+str+'"]').forEach(x=>x.classList.add(x.classList.contains('an-l')?'hot':'ping'));}
+  else if(el)document.querySelectorAll('#vhead .an-l[data-k="'+el.dataset.k+'"]').forEach(x=>x.classList.add('hot'));
 }
 function earNote(midi,str){ac();cutWhere(()=>true,AC.currentTime+0.02,0.05);playString(AC.currentTime+0.03,440*Math.pow(2,(midi-69)/12),str);earPing(((midi-(S.capo||0))%12+12)%12,str);}
 /* notas: [{midi, str}] ya con la cejilla; primero el rasgueo del voicing, luego una a una */
@@ -6714,17 +6821,30 @@ function earVoicing(v,card){
 }
 function earRoot(ch){return 48+((ch.pc%12)+12)%12+(S.capo||0);} /* fundamental entre Do3 y Si3 */
 function earChord(ch){
-  const ivs=[...document.querySelectorAll('#vhead .tone[data-ear]')].map(x=>+x.dataset.ear).sort((a,b)=>a-b);
-  const r=earRoot(ch);
-  earPlay((VOICINGS&&VOICINGS[0])||getVoicings(ch)[0],ivs.map(iv=>({midi:r+iv,str:null})));
+  const ivs=[...document.querySelectorAll('#vhead .an-top')].map(x=>+x.dataset.ear);
+  const r=earRoot(ch);let off=0;
+  const notes=ivs.map((iv,k)=>{off=k?off+(((iv-off%12)+12)%12||12):iv;return {midi:r+off,str:null};});
+  earPlay(anaVoicing()||getVoicings(ch)[0],notes);
+}
+/* tocar una nota del análisis: abajo, esa cuerda en su octava; arriba, todas las cuerdas donde suena, de grave a aguda
+   (si la postura no la tiene, la nota de la receta) */
+function anaPlay(g){
+  earStop();
+  const own=g.classList.contains('an-str'),str=own?[g]:[...document.querySelectorAll('#vhead .an-str[data-k="'+g.dataset.k+'"]')];
+  const list=str.length?str.map(x=>({midi:+x.dataset.m,str:+x.dataset.s})):[{midi:+g.dataset.m+0,str:null}];
+  list.forEach((n,i)=>{const go=()=>{earNote(n.midi,n.str);
+      if(!own){g.classList.add('ping');document.querySelectorAll('#vhead .an-l[data-k="'+g.dataset.k+'"]').forEach(x=>x.classList.add('hot'));
+        str.forEach(x=>x.classList.add('ping'));}};
+    if(i)EAR.t.push(setTimeout(go,i*340));else go();});
+  EAR.t.push(setTimeout(()=>earPing(null),(list.length-1)*340+1100));
 }
 document.getElementById('vhead').addEventListener('click',e=>{
   const ch=S.selChord;if(!ch)return;
-  const tn=e.target.closest&&e.target.closest('.tone[data-ear]');
-  if(tn){earStop();earNote(earRoot(ch)+(+tn.dataset.ear),null);EAR.t.push(setTimeout(()=>earPing(null),900));return;}
+  const n=e.target.closest&&e.target.closest('.an-note');
+  if(n){anaPlay(n);return;}
   if(e.target.closest&&e.target.closest('[data-earall]'))earChord(ch);
 });
-document.getElementById('vhead').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('[data-ear],[data-earall]')){e.preventDefault();e.target.click();}});
+document.getElementById('vhead').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.an-note,[data-earall]')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}));}});
 function previewChord(ch,voicing){
   ac();
   strum(voicing||getVoicings(ch)[0],AC.currentTime+0.03);
@@ -9358,7 +9478,7 @@ document.addEventListener('click',e=>{
   const addb=e.target.closest&&e.target.closest('.addb');
   if(addb){const v=VOICINGS[+addb.dataset.vi];addSlot.boom=true;addSlot(S.selChord,v);toast((v.disp||S.selChord.label)+TR(' añadido a ',' added to ')+S.sections[S.active].name);return;}
   const vc=e.target.closest&&e.target.closest('.vcard');
-  if(vc){earVoicing(VOICINGS[+vc.dataset.vi],vc);return;} /* 2026-11-16: el acorde y luego sus notas */
+  if(vc){anaShow(VOICINGS[+vc.dataset.vi]);earVoicing(VOICINGS[+vc.dataset.vi],vc);return;} /* 2026-11-16: el acorde y luego sus notas */
   const pb=e.target.closest&&e.target.closest('[data-preset]');
   if(pb){applyPreset(PRESETS[+pb.dataset.preset]);return;}
   const dup=e.target.closest&&e.target.closest('.sl-dup');
@@ -11763,7 +11883,7 @@ function normHeadH(){
    más de una el mismo día) y se copia a version.txt del repositorio (ver CLAUDE.md). En la app instalada (https)
    se compara con la publicada al abrir y al volver a la app: si hay otra, el número avisa y al tocarlo recarga
    (nunca con cambios sin guardar). Como archivo del PC (file://) solo muestra el número */
-const APP_VER='2026.12.11';
+const APP_VER='2026.12.23';
 (()=>{
   const el=document.getElementById('appver');if(!el)return;
   const web=location.protocol==='https:';
