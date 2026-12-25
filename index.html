@@ -1743,6 +1743,22 @@
   /* «resaltar solo la sección»: sin acorde parpadeando, el recuadro se engorda */
   body.hlsec .secrow.playing::after{border-width:4px}
 
+  /* ── directo: barra de avance y destino del salto (2026-12-25) ── */
+  body.live .slot.pdim{opacity:1}
+  body.live .slots{position:relative}
+  #livebarra{position:absolute;z-index:5;pointer-events:none;box-sizing:border-box;border-right:3px solid var(--focus)}
+  #livebarra::before{content:'';position:absolute;inset:0;background:var(--focus);opacity:.14}
+  #livebarra.fina{border-right:0;background:var(--focus);height:5px!important}
+  #livebarra.fina::before{display:none}
+  @property --ldc{syntax:'<color>';inherits:false;initial-value:transparent}
+  body.live .slot.ldest{--ldc:var(--focus);animation:ldin .5s ease-in both;background-image:linear-gradient(var(--ldc),var(--ldc)),linear-gradient(var(--ldc),var(--ldc)),linear-gradient(var(--ldc),var(--ldc)),linear-gradient(var(--ldc),var(--ldc)),linear-gradient(var(--ldc),var(--ldc)),linear-gradient(var(--ldc),var(--ldc)),linear-gradient(var(--ldc),var(--ldc)),linear-gradient(var(--ldc),var(--ldc));
+    background-position:left top,left top,right top,right top,left bottom,left bottom,right bottom,right bottom;background-size:26px 6px,6px 26px,26px 6px,6px 26px,26px 6px,6px 26px,26px 6px,6px 26px;background-repeat:no-repeat}
+  body.live .slot.ldest.loff{--ldc:color-mix(in srgb,var(--focus) 15%,transparent)!important} /* !important: gana al fundido sin reiniciarlo */
+  @keyframes ldin{from{--ldc:transparent}to{--ldc:var(--focus)}}
+  body.live .secrow.ldestsec{box-shadow:inset 0 0 0 3px var(--focus)}
+  #ldchip{position:fixed;left:50%;transform:translateX(-50%);z-index:76;background:var(--focus);color:var(--panel);
+    font:800 18px/1 var(--font-n);padding:8px 14px;pointer-events:none;white-space:nowrap}
+
   /* ── modo directo ────────────────────────── */
   body.live{padding-bottom:170px}
   body.live .topbar,body.live .main,body.live details.diap,body.live details.help,body.live .transport{display:none}
@@ -6385,6 +6401,79 @@ function stepSpb(pos){
   const sg=play.psegs.find(x=>pos>=x.start-1e-6&&pos<x.end-1e-6);
   return sg?f/Math.max(0.25,sg.end-sg.start):60/S.tempo;
 }
+/* ── directo: barra de avance + destino del salto (2026-12-25, Rodney) ─────────────
+   Ya no se atenúa lo tocado. Una barra recorre el acorde que suena según sus tiempos. Si al acabar la fila que suena se pasa
+   a otra (abajo, o de vuelta arriba), se marca el acorde de destino. Sin marca = la misma fila se repite. */
+const LB={raf:0,mark:null},LB_WAIT=1,LB_MIN=3; /* segundos */
+function lbVis(lm,si){const m=lm[si];return m?m.t:si;}
+function lbKey(e){return e.si+'|'+(e.rp||0)+'|'+(e.gp||0)+'|'+(e.li||0)+'|'+(e.lp||0);}
+/* fila de acordes en pantalla (con o sin ↵: cuenta también la que se parte sola por ancho) */
+function lbRow(lm,e){const si=lbVis(lm,e.si),el=e.ei!=null?lbSlot(si,e.ei):null;return si+':'+(el?el.offsetTop:'x');}
+function lbDest(E,j){
+  const lm=liveMap(),R=E[j],row=lbRow(lm,R),k=lbKey(R);
+  let n=j+1;while(n<E.length&&lbKey(E[n])===k&&lbRow(lm,E[n])===row)n++;
+  let N=E[n];
+  if(!N){if(!S.loop||play.auto||play.solo)return null;N=E[0];}
+  return lbRow(lm,N)===row?null:N; /* 2026-12-25: se marca SIEMPRE que la siguiente fila es otra, en cualquier pasada */
+}
+function lbClearDest(){
+  document.querySelectorAll('.slot.ldest').forEach(x=>x.classList.remove('ldest'));
+  document.querySelectorAll('.secrow.ldestsec').forEach(x=>x.classList.remove('ldestsec'));
+  document.querySelectorAll('#ldchip').forEach(x=>x.remove());
+}
+function lbClear(){lbClearDest();const b=document.getElementById('livebarra');if(b)b.remove();LB.mark=null;}
+function lbSlot(si,ei){return document.querySelector('#sections .slot[data-si="'+si+'"][data-ei="'+ei+'"]');}
+function lbFrame(){
+  if(!play.on||!document.body.classList.contains('live')){LB.raf=0;lbClear();return;}
+  LB.raf=requestAnimationFrame(lbFrame);
+  const pos=playPosNow(),E=play.evs;
+  if(pos==null){lbClear();return;}
+  const j=E.findIndex(e=>pos>=e.start-1e-6&&pos<e.start+e.dur-1e-6);if(j<0){lbClear();return;}
+  const ev=E[j],lm=liveMap(),ti=lbVis(lm,ev.si);
+  /* barra */
+  const el=ev.ei!=null&&HLMODE!=='sec'?lbSlot(ti,ev.ei):null;
+  let bar=document.getElementById('livebarra');
+  if(el){
+    const box=el.parentElement;
+    if(!bar){bar=document.createElement('div');bar.id='livebarra';bar.setAttribute('aria-hidden','true');}
+    if(bar.parentElement!==box)box.appendChild(bar);
+    const fr=Math.max(0,Math.min(1,(pos-ev.start)/ev.dur));
+    /* hasta el acorde siguiente de la misma fila, para que no salte */
+    const nx=lbSlot(ti,ev.ei+1),end=nx&&nx.parentElement===box&&Math.abs(nx.offsetTop-el.offsetTop)<6?nx.offsetLeft:el.offsetLeft+el.offsetWidth;
+    let x0=el.offsetLeft;for(let p=lbSlot(ti,ev.ei-1),i=ev.ei-1;p&&p.parentElement===box&&Math.abs(p.offsetTop-el.offsetTop)<6;p=lbSlot(ti,--i))x0=p.offsetLeft;
+    const fina=!el.closest('.secrow.compact');bar.classList.toggle('fina',fina);
+    bar.style.left=x0+'px';bar.style.width=(el.offsetLeft+fr*(end-el.offsetLeft)-x0)+'px';
+    bar.style.top=(fina?el.offsetTop+el.offsetHeight+1:el.offsetTop)+'px';bar.style.height=el.offsetHeight+'px';
+  }else if(bar)bar.remove();
+  /* destino */
+  /* la marca no salta en el mismo instante del cambio de fila: espera 1 s y entra poco a poco. En filas cortas (< 3 s) sale ya,
+     para que siempre quede al menos ese margen de aviso */
+  const row0=lbRow(lm,ev),k0=lbKey(ev);let i0=j,i1=j;
+  while(i0>0&&lbKey(E[i0-1])===k0&&lbRow(lm,E[i0-1])===row0)i0--;
+  while(i1+1<E.length&&lbKey(E[i1+1])===k0&&lbRow(lm,E[i1+1])===row0)i1++;
+  const spb=stepSpb(pos),dur=(E[i1].start+E[i1].dur-E[i0].start)*spb,van=(pos-E[i0].start)*spb;
+  const D=dur>=LB_MIN&&van<LB_WAIT?null:lbDest(E,j);
+  if(!D){lbClearDest();LB.mark=null;return;}
+  const di=lbVis(lm,D.si),dx=D.ei!=null?lbSlot(di,D.ei):null,row=document.querySelector('#sections .secrow[data-si="'+di+'"]');
+  const t=dx||row;if(!t){lbClearDest();return;}
+  const id=di+':'+D.ei;
+  if(LB.mark!==id||!t.classList.contains(dx?'ldest':'ldestsec')){
+    lbClearDest();LB.mark=id;LB.since=performance.now();
+    t.classList.add(dx?'ldest':'ldestsec');
+  }
+  /* fijas mientras hay tiempo; en el último compás de la fila parpadean al pulso (el salto es inminente).
+     Encendidas la primera parte de cada tiempo, tenues el resto; nunca antes de que acabe el fundido */
+  const ultimo=E[i1].start+E[i1].dur-pos<=S.ts+1e-6;
+  if(dx)dx.classList.toggle('loff',ultimo&&performance.now()-LB.since>500&&(pos%1)>.55);
+  /* si el destino no se ve, se dice en el borde */
+  const r=t.getBoundingClientRect(),hh=liveHeadH(),lv=liveVisH(),up=r.bottom<hh+10,down=r.top>lv-10;
+  let c=document.getElementById('ldchip');
+  if(!up&&!down){if(c)c.remove();return;}
+  if(!c){c=document.createElement('div');c.id='ldchip';document.body.appendChild(c);}
+  c.textContent=(S.sections[di]||{}).name+(dx?' · '+((dx.querySelector('.sl-name')||{}).textContent||''):'');
+  c.style.top=up?(hh+6)+'px':'';c.style.bottom=up?'':(window.innerHeight-lv+6)+'px';
+}
+function lbStart(){if(!LB.raf&&document.body.classList.contains('live'))LB.raf=requestAnimationFrame(lbFrame);}
 function startPlay(scopeSi,opt){
   play.pendingSeek=0;
   ac();if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});
@@ -6407,6 +6496,7 @@ function startPlay(scopeSi,opt){
   play.auto=!!(opt&&opt.auto);play.fixed=playFixed();play.tq=[];play.psegs=null;
   play.on=true;play.beat=0;play.curSecMark=null;play.curRepMark=null;play.curLineMark=null;play.curLyMark=null;play.nextT=AC.currentTime+0.15;
   play.timer=setInterval(tick,25);
+  lbStart();
   updatePlayUI();
   if(!play.evs.length)toast(TR('Sin acordes: suena solo el ritmo','No chords: only the rhythm plays'));
   else if(play.solo)toast('«'+S.sections[play.scope].name+TR('» en bucle, ella sola 🔁','» looping on its own 🔁'));
@@ -6417,7 +6507,7 @@ function stopPlay(){
   play.on=false;play.scope=null;play.solo=false;play.from=null;play.curSecMark=null;play.curRepMark=null;play.curLineMark=null;clearInterval(play.timer);
   document.querySelectorAll('.slot.playing').forEach(el=>el.classList.remove('playing'));
   document.querySelectorAll('.slot.pdim').forEach(el=>el.classList.remove('pdim'));
-  clearPlayMarks();updateStrip(null);
+  clearPlayMarks();updateStrip(null);lbClear();
   updatePlayUI();
   {const lp=document.getElementById('livelyr');if(lp)lp.classList.remove('follow');}
   fbPlayChord(null);
@@ -6524,7 +6614,6 @@ function flash(si,ei,t,ev){
     document.querySelectorAll('.slot.playing').forEach(el=>el.classList.remove('playing'));
     const mp=liveMap()[si]; /* sección oculta con pareja: se ilumina el acorde equivalente de la visible */
     const el=document.querySelector('.slot[data-si="'+(mp?mp.t:si)+'"][data-ei="'+ei+'"]');
-    if(document.body.classList.contains('live'))pastDim(ev,mp?mp.t:si);
     if(el){el.classList.add('playing');
       if(document.body.classList.contains('live'))el.scrollIntoView({block:'nearest',behavior:'smooth'});}
   },Math.max(0,(t-AC.currentTime)*1000));
@@ -6566,21 +6655,6 @@ function flashRep(si,rp,rn,t){
     if(x&&+x.dataset.n===rn){x.classList.add('now');x.innerHTML=repNowHTML(rp+1,rn);}
     const st=document.querySelector('#livestrip .lss.rpass.cur');if(st&&+st.dataset.n===rn)stripSetPass(st,rp,rn);
   },Math.max(0,(t-AC.currentTime)*1000));
-}
-/* ── directo: atenuar lo ya tocado (2026-11-17, Rodney) ──
-   En la sección que suena se atenúa todo acorde que no vaya a sonar otra vez antes de salir de su bloque
-   (la sección; o el corchete real / de anotación que la contiene). El que suena y lo que falta, enteros:
-   en la 1ª vuelta de un ×2 no se apaga nada; en la última se va apagando lo que queda detrás. */
-function pastDim(ev,ti){
-  const E=play.evs,j=ev?E.indexOf(ev):-1;
-  document.querySelectorAll('.slot.pdim').forEach(x=>{if(+x.dataset.si!==ti)x.classList.remove('pdim');});
-  if(j<0)return;
-  const lm=liveMap(),vis=s=>{const m=lm[s];return m?m.t:s;};
-  const g=(S.groups||[]).find(x=>ev.si>=x.a&&ev.si<=x.b),lg=g?null:(S.lgroups||[]).find(x=>ti>=x.a&&ti<=x.b);
-  const inBlk=e=>g?(e.si>=g.a&&e.si<=g.b):lg?(vis(e.si)>=lg.a&&vis(e.si)<=lg.b):vis(e.si)===ti;
-  const keep=new Set();
-  for(let k=j;k<E.length&&inBlk(E[k]);k++)if(E[k].ei!=null&&vis(E[k].si)===ti)keep.add(E[k].ei);
-  document.querySelectorAll('.slot[data-si="'+ti+'"]').forEach(x=>x.classList.toggle('pdim',!keep.has(+x.dataset.ei)));
 }
 /* quita las marcas de la reproducción: «2ª», nota de variación, «2/2» */
 function lyFlashBox(si,p){
@@ -11865,7 +11939,7 @@ function normHeadH(){
    más de una el mismo día) y se copia a version.txt del repositorio (ver CLAUDE.md). En la app instalada (https)
    se compara con la publicada al abrir y al volver a la app: si hay otra, el número avisa y al tocarlo recarga
    (nunca con cambios sin guardar). Como archivo del PC (file://) solo muestra el número */
-const APP_VER='2026.12.23d';
+const APP_VER='2026.12.25';
 (()=>{
   const el=document.getElementById('appver');if(!el)return;
   const web=location.protocol==='https:';
