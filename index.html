@@ -3461,6 +3461,36 @@ function buildTK(){
   T['mod2']=tkC(9,'7','→ '+nName(k.pc+2,k.flat),5);T['mod2'].targetColor='var(--ink)';
   return T;
 }
+/* ── trucos en vista menor (2026-12-31): todo se cuenta desde la tónica MENOR. Los préstamos salen del mayor paralelo
+   (misma tónica). Claves con «m:» para que no choquen con las de la vista mayor */
+function buildTKm(){
+  const k=keyObj(),T={};
+  const pf=CIRCLE.find(c=>c.pc===relMinorPc()).flat; /* grafía del mayor paralelo (la sensible y la tercera mayor) */
+  /* iv: semitonos desde la tónica menor (tkC cuenta desde la mayor relativa: +9) */
+  const c=(iv,fq,deg,degNum,bass,fl)=>tkC(iv+9,fq,deg,degNum,bass==null?null:bass+9,fl==null?k.flat:fl);
+  const to=(x,n)=>{x.targetColor=n?GRADE_COLORS[n]:'var(--ink)';return x;};
+  /* de la menor natural */
+  T['m:i']=c(0,'m','i',1);T['m:iio']=c(2,'dim','ii°',2);T['m:III']=c(3,'','III',3);T['m:iv']=c(5,'m','iv',4);
+  T['m:v']=c(7,'m','v',5);T['m:VI']=c(8,'','VI',6);T['m:VII']=c(10,'','VII',7);
+  T['m:V']=c(7,'','V',5,null,pf);T['m:Vsus4']=to(c(7,'sus4','Vsus4',5),5);
+  /* del mayor paralelo */
+  T['m:I']=c(0,'','I',1,null,pf);T['m:ii']=c(2,'m','ii',2,null,pf);T['m:piii']=c(4,'m','iii',3,null,pf);
+  T['m:IV']=c(5,'','IV',4,null,pf);T['m:pvi']=c(9,'m','vi',6,null,pf);
+  T['m:bII']=c(1,'','♭II',2,null,true);
+  /* con bajo */
+  T['m:V/#7']=c(7,'','V',5,11,pf);T['m:i/b7']=c(0,'m','i',1,10);T['m:IV/6']=c(5,'','IV',4,9,pf);
+  T['m:iv/1']=c(5,'m','iv',4,0);T['m:V/1']=c(7,'','V',5,0,pf);
+  /* sustitutos y de paso */
+  T['m:subV']=to(c(1,'7','subV7',5,null,true),1);
+  T['m:#VIIo7']=to(c(11,'dim7','♯vii°7',7,null,pf),1);
+  T['m:#IIIo7']=to(c(4,'dim7','♯iii°7',3,null,pf),4);
+  T['m:#IVo7']=to(c(6,'dim7','♯iv°7',4,null,false),5);
+  /* cambio de tono: el V7 de la menor medio tono o un tono más arriba */
+  const up=(iv,n,fl)=>to(c(iv,'7','→ '+nName(relMinorPc()+n,fl)+'m',5,null,fl),0);
+  T['m:mod1']=up(8,1,CIRCLE.find(x=>(x.pc+9)%12===(relMinorPc()+1)%12).flat);
+  T['m:mod2']=up(9,2,CIRCLE.find(x=>(x.pc+9)%12===(relMinorPc()+2)%12).flat);
+  return T;
+}
 function buildTricks(){
   const k=keyObj(); const dia=majDiatonic();
   const sec=[];
@@ -3470,6 +3500,14 @@ function buildTricks(){
     c.trick='sec'; c.targetColor=GRADE_COLORS[i+1]; sec.push(c);
   });
   const T=buildTK();
+  if(S.minorView){
+    const M=buildTKm(),pick=(L,t)=>L.map(x=>{const c=M['m:'+x];c.trick=t;return c;});
+    const sec=[['III',3,7],['iv',4,0],['v',5,2],['VI',6,3],['VII',7,5]].map(([deg,n,iv])=>{
+      const c=mkChord(relMinorPc()+iv,'dom7','V7/'+deg,5,k.flat);
+      c.trick='sec';c.targetColor=GRADE_COLORS[n];return c;});
+    return {sec,bor:pick(['I','ii','piii','IV','pvi'],'bor'),mod:pick(['IV','ii','bII'],'bor').map(c=>Object.assign({},c)),
+      pas:pick(['subV','#VIIo7','#IIIo7','#IVo7','Vsus4'],'sec'),kc:pick(['mod2','mod1'],'sec'),T};
+  }
   const bor=['iv','bIII','bVI','bVII','iio'].map(x=>{T[x].trick='bor';return T[x];});
   const mod=['II','v','bII'].map(x=>{T[x].trick='bor';return T[x];});
   const pas=['subV','#Io7','#IVo7','#Vo7','Vsus4'].map(x=>{T[x].trick='sec';return T[x];});
@@ -3502,9 +3540,37 @@ const PRESETS=[
   {cad:1,g:'epi',name:TR('♭VI – ♭VII – I · épica','♭VI – ♭VII – I · epic'),seq:['bVI','bVII',1],hint:TR('final de película','movie ending')},
   {cad:1,g:'sorp',name:TR('vi – ii – V7/vi – VI · picarda','vi – ii – V7/vi – VI · Picardy'),seq:[6,2,'V7/vi','VImaj'],hint:TR('en la menor relativa, y acaba en mayor','in the relative minor, ending in major')}
 ];
+/* las de la vista menor (2026-12-31): mismas pestañas y secciones */
+const mm=a=>a.map(x=>'m:'+x);
+PRESETS.push(...[
+  {g:'pop',name:'i – VI – III – VII',seq:mm(['i','VI','III','VII'])},
+  {g:'pop',name:'i – VII – VI – VII',seq:mm(['i','VII','VI','VII'])},
+  {g:'pop',name:'i – iv – VII – III',seq:mm(['i','iv','VII','III'])},
+  {g:'pop',name:'i – v – VI – iv',seq:mm(['i','v','VI','iv'])},
+  {g:'pop',name:'VI – VII – i',seq:mm(['VI','VII','i'])},
+  {g:'cla',name:'i – iv – V – i',seq:mm(['i','iv','V','i'])},
+  {g:'cla',name:'i – VI – ii° – V',seq:mm(['i','VI','iio','V'])},
+  {g:'cla',name:TR('Círculo de quintas','Circle of fifths'),seq:mm(['i','iv','VII','III','VI','iio','V','i'])},
+  {g:'baj',name:TR('Bajo que baja: i – V/♯7 – i/♭7 – IV/6 – VI','Descending bass: i – V/♯7 – i/♭7 – IV/6 – VI'),seq:mm(['i','V/#7','i/b7','IV/6','VI'])},
+  {g:'baj',name:TR('Bajo pedal: i – iv/1 – V/1 – i','Pedal bass: i – iv/1 – V/1 – i'),seq:mm(['i','iv/1','V/1','i'])},
+  {g:'roc',name:'i – VII – VI – VII (rock)',seq:mm(['i','VII','VI','VII'])},
+  {g:'roc',name:TR('i – III – IV (dórica)','i – III – IV (Dorian)'),seq:mm(['i','III','IV','i'])},
+  {g:'roc',name:TR('Blues menor 12 compases','12-bar minor blues'),seq:mm(['i','i','i','i','iv','iv','i','i','V','iv','i','i']),short:true},
+  {g:'roc',name:TR('Cadencia andaluza','Andalusian cadence'),andaluza:true},
+  {cad:1,g:'cier',name:TR('V – i · perfecta','V – i · perfect'),seq:mm(['V','i']),hint:TR('la más rotunda','the most final')},
+  {cad:1,g:'cier',name:TR('iv – i · plagal','iv – i · plagal'),seq:mm(['iv','i']),hint:TR('suave y melancólica','gentle and melancholic')},
+  {cad:1,g:'cier',name:'ii° – V – i',seq:mm(['iio','V','i']),hint:TR('la del jazz en menor','the minor jazz one')},
+  {cad:1,g:'cier',name:TR('v – i · modal','v – i · modal'),seq:mm(['v','i']),hint:TR('cierra sin sensible, más antigua','closes with no leading tone, older sounding')},
+  {cad:1,g:'sorp',name:TR('V – VI · rota','V – VI · deceptive'),seq:mm(['V','VI']),hint:TR('engaña al oído: parece que acaba y sigue','fools the ear: it seems to end, then goes on')},
+  {cad:1,g:'sorp',name:TR('Vsus4 – V – i · retardo','Vsus4 – V – i · suspension'),seq:mm(['Vsus4','V','i']),hint:TR('aguanta la tensión un compás más','holds the tension one more bar')},
+  {cad:1,g:'sorp',name:TR('iv – V – I · picarda','iv – V – I · Picardy'),seq:mm(['iv','V','I']),hint:TR('acaba en mayor','ends in major')},
+  {cad:1,g:'epi',name:TR('VII – i · eólica','VII – i · Aeolian'),seq:mm(['VII','i']),hint:TR('rock, sin sensible','rock, no leading tone')},
+  {cad:1,g:'epi',name:TR('VI – VII – i · épica','VI – VII – i · epic'),seq:mm(['VI','VII','i']),hint:TR('final de película','movie ending')},
+  {cad:1,g:'epi',name:TR('IV – i · dórica','IV – i · Dorian'),seq:mm(['IV','i']),hint:TR('luminosa, prestada del mayor','bright, borrowed from major')}
+].map(p=>(p.min=true,p)));
 function presetChords(p){
   const k=keyObj(),dia=majDiatonic();let T=null;
-  if(p.seq)return p.seq.map(n=>typeof n==='number'?dia[n-1]:((T=T||buildTK())[n]));
+  if(p.seq)return p.seq.map(n=>typeof n==='number'?dia[n-1]:((T=T||(p.min?buildTKm():buildTK()))[n]));
   if(p.blues)return [1,1,1,1,4,4,1,1,5,4,1,5].map(n=>{const base=dia[n-1];return mkChord(base.pc,'dom7',base.deg+'7',base.degNum,k.flat);});
   if(p.andaluza){const rel=relMinorPc();
     return [mkChord(rel,'min','i',1,k.flat),mkChord(rel+10,'maj','VII',7,k.flat),mkChord(rel+8,'maj','VI',6,k.flat),mkChord(rel+7,'maj','V arm.',5,k.flat)];}
@@ -3512,6 +3578,7 @@ function presetChords(p){
 }
 function presetNames(p){
   const L=presetChords(p);
+  if(p.short)return L.map(c=>c.label).filter((x,i,a)=>a.indexOf(x)===i).join(' ')+'…';
   if(p.blues)return L.slice(0,4).map(c=>c.label).filter((x,i,a)=>a.indexOf(x)===i).join(' ')+'…';
   return L.map(c=>c.label).join(' ');
 }
@@ -3524,8 +3591,8 @@ const TSEC_DEF={color:'bor',tension:'sec',cad:'cier',prog:'pop'};
 function trickSecs(t){
   const add=TR(' Un toque la añade a la sección activa.',' One tap adds it to the active section.');
   const addp=TR(' Un toque las añade a la sección activa, en la tonalidad elegida.',' One tap adds them to the active section, in the chosen key.');
-  const pg=g=>PRESETS.filter(p=>p.g===g);
-  return {
+  const pg=g=>PRESETS.filter(p=>p.g===g&&!!p.min===!!S.minorView);
+  const out={
     color:[
       {id:'rel',n:TR('Menor relativa','Relative minor'),full:TR('Ver como menor relativa','View as relative minor'),tog:1,
         hint:TR('Mismos acordes, otro centro: la canción suena melancólica. Añade el V de la menor armónica para tensión clásica.','Same chords, different centre: the song sounds melancholic. Add the V of the harmonic minor for classic tension.')},
@@ -3557,6 +3624,18 @@ function trickSecs(t){
       {id:'roc',n:TR('Rock, blues, flamenco','Rock, blues, flamenco'),full:TR('Rock, blues y flamenco','Rock, blues and flamenco'),pr:pg('roc'),
         hint:TR('El ♭VII del rock, el iv agridulce, los 12 compases del blues y la cadencia andaluza.','The rock ♭VII, the bittersweet iv, the 12-bar blues and the Andalusian cadence.')+addp}]
   };
+  if(S.minorView){ /* textos que cambian en menor */
+    const by=id=>Object.values(out).flat().find(x=>x.id===id);
+    Object.assign(by('bor'),{n:TR('Préstamos del mayor','Borrowed from major'),full:TR('Préstamos del mayor paralelo','Borrowed from the parallel major'),
+      hint:TR('Acordes «robados» a la mayor con la misma tónica. I al final es la tercera de Picardía; IV suena dórico y luminoso; ii, iii y vi abren un momento de luz.','Chords “borrowed” from the major key with the same tonic. I at the end is the Picardy third; IV sounds Dorian and bright; ii, iii and vi open a moment of light.')});
+    by('mod').hint=TR('Cambian una sola nota de la escala menor: IV y ii la iluminan (dórico), ♭II la oscurece (frigio).','They change a single note of the minor scale: IV and ii brighten it (Dorian), ♭II darkens it (Phrygian).');
+    by('sec').hint=TR('Un acorde de 7ª que «apunta» al siguiente. Ponlo justo antes de su destino: V7/iv → iv, V7/VI → VI…','A 7th chord that “points” to the next one. Put it right before its target: V7/iv → iv, V7/VI → VI…');
+    by('pas').hint=TR('Justo antes de su destino: subV7 baja medio tono hasta el i; cada °7 sube medio tono al acorde que marca su color; Vsus4 retrasa la llegada al V.','Right before their target: subV7 drops a half step to the i; each °7 rises a half step to the chord its colour marks; Vsus4 delays the arrival on the V.');
+    by('epi').hint=TR('Llegan al i por el camino del rock y del cine, sin la sensible.','They reach the i the rock and movie way, without the leading tone.')+add;
+    by('cla').hint=TR('Las bases de siempre en menor: la V mayor tira hacia casa.','The old minor foundations: the major V pulls home.')+addp;
+    by('roc').hint=TR('El VII del rock, el IV dórico, el blues menor y la cadencia andaluza.','The rock VII, the Dorian IV, the minor blues and the Andalusian cadence.')+addp;
+  }
+  return out;
 }
 let TKLAST='',TKANIM=0,TKPLUG=null;
 function renderTricks(){
@@ -9359,7 +9438,7 @@ const MAN=[
   TR('<b>Escala</b> enseña solo sus notas y <b>acorde</b> resalta su arpegio («el que suena» lo sigue al reproducir). Debajo, la regla de semitonos.','<b>Scale</b> shows only its notes and <b>chord</b> highlights its arpeggio (“the one sounding” follows it during playback). Below, the semitone ruler.'),
   TR('<b>Editor de licks:</b> toca la rejilla para poner notas; herramientas de flecha, slide, hammer-on, pull-off, bend y agrupar. Arrastra para mover, doble clic borra, Ctrl+Z deshace. <b>','<b>Lick editor:</b> tap the grid to place notes; tools for arrow, slide, hammer-on, pull-off, bend and grouping. Drag to move, double-click deletes, Ctrl+Z undoes. <b>')+ICO('plus')+TR('</b> manda el dibujo a la sección activa; tocar un lick en la canción lo reabre para actualizarlo.','</b> sends the drawing to the active section; tapping a lick in the song reopens it to update it.')]},
  {id:'trucos',ic:'lightbulb',t:TR('Trucos y leyenda','Tricks and legend'),p:TR('Ideas para salir de los acordes de siempre, en tu tonalidad.','Ideas for getting away from the usual chords, in your key.'),li:[
-  TR('Cuatro pestañas: <b>color</b> (menor relativa, préstamos del menor y sabores modales), <b>tensión</b> (dominantes secundarias, sustitutos y acordes de paso, y el cambio de tonalidad para el último estribillo), <b>cadencias</b> y <b>progresiones</b>.','Four tabs: <b>colour</b> (relative minor, borrowed chords from the minor and modal flavours), <b>tension</b> (secondary dominants, substitutes and passing chords, and the key change for the last chorus), <b>cadences</b> and <b>progressions</b>.'),
+  TR('Cuatro pestañas: <b>color</b> (menor relativa, préstamos del paralelo y sabores modales), <b>tensión</b> (dominantes secundarias, sustitutos y acordes de paso, y el cambio de tonalidad para el último estribillo), <b>cadencias</b> y <b>progresiones</b>. Todo se cuenta desde la tonalidad que ves: en menor, los préstamos vienen del mayor.','Four tabs: <b>colour</b> (relative minor, borrowed chords from the parallel key and modal flavours), <b>tension</b> (secondary dominants, substitutes and passing chords, and the key change for the last chorus), <b>cadences</b> and <b>progressions</b>. Everything is counted from the key you see: in minor, borrowed chords come from the major.'),
   TR('Clic en una ficha = verla y oírla; arrástrala para añadirla. Las cadencias y progresiones se añaden enteras a la sección activa con un clic; debajo de cada una salen sus acordes en tu tonalidad.','Click a chip = see it and hear it; drag it to add it. Cadences and progressions are added whole to the active section with one click; under each one you see its chords in your key.'),
   TR('La <b>leyenda</b> resume en dibujo los colores de los grados y su función, los colores de las notas, cómo leer un diagrama y cómo leer la canción.','La <b>legend</b> sums up in pictures the degree colours and their function, the note colours, how to read a diagram and how to read the song.')]},
  {id:'teclas',ic:'zap',t:TR('Teclado y pasapáginas','Keyboard and page-turners'),p:TR('Por si tocas con teclado o pedal.','In case you play with a keyboard or a pedal.'),li:[
@@ -11939,7 +12018,7 @@ function normHeadH(){
    más de una el mismo día) y se copia a version.txt del repositorio (ver CLAUDE.md). En la app instalada (https)
    se compara con la publicada al abrir y al volver a la app: si hay otra, el número avisa y al tocarlo recarga
    (nunca con cambios sin guardar). Como archivo del PC (file://) solo muestra el número */
-const APP_VER='2026.12.25';
+const APP_VER='2026.12.31';
 (()=>{
   const el=document.getElementById('appver');if(!el)return;
   const web=location.protocol==='https:';
